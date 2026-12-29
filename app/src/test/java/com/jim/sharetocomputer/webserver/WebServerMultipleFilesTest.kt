@@ -38,8 +38,15 @@ import java.util.zip.ZipFile
 class WebServerMultipleFilesTest {
 
     private val webServer by lazy {
-        WebServerMultipleFiles(application, TEST_PORT)
+        WebServerMultipleFiles(application, 0)
     }
+    private val testUrl: String
+        get() = "http://localhost:${webServer.listeningPort}"
+    private val testUrlZip: String
+        get() = "$testUrl/zip"
+    private val testUrlInfo: String
+        get() = "$testUrl/info"
+    private fun testUrlIndex(index: Int) = "$testUrl/$index"
     private val application by lazy {
         ApplicationProvider.getApplicationContext<Application>()
     }
@@ -66,7 +73,7 @@ class WebServerMultipleFilesTest {
 
     @Test
     fun default_content() {
-        val (code, _) = httpGetFile(TEST_URL)
+        val (code, _) = httpGetFile(testUrl)
         Assert.assertEquals(404, code)
     }
 
@@ -74,7 +81,7 @@ class WebServerMultipleFilesTest {
     fun get_content_as_zip() {
         webServer.setUris(uris)
 
-        val (code, file) = httpGetFile(TEST_URL_ZIP)
+        val (code, file) = httpGetFile(testUrlZip)
         Assert.assertEquals(200, code)
         Assert.assertNotNull(file)
         val zipFile = ZipFile(file).entries().toList()
@@ -112,7 +119,7 @@ class WebServerMultipleFilesTest {
     fun get_content_info() {
         webServer.setUris(uris)
 
-        val (code, file) = httpGetFile(TEST_URL_INFO)
+        val (code, file) = httpGetFile(testUrlInfo)
         Assert.assertEquals(200, code)
         val shareInfo = Gson().fromJson(FileReader(file!!), ShareInfo::class.java)
         Assert.assertEquals(uris.size, shareInfo.total)
@@ -126,7 +133,7 @@ class WebServerMultipleFilesTest {
     fun display_main_page() {
         webServer.setUris(uris)
 
-        val (code, _) = httpGetContent(TEST_URL)
+        val (code, _) = httpGetContent(testUrl)
         Assert.assertEquals(200, code)
     }
 
@@ -165,12 +172,6 @@ class WebServerMultipleFilesTest {
     }
 
     companion object {
-        private const val TEST_PORT = 8080
-        private const val TEST_URL = "http://localhost:$TEST_PORT"
-        private const val TEST_URL_ZIP = "$TEST_URL/zip"
-        private const val TEST_URL_INFO = "$TEST_URL/info"
-        private fun testUrlIndex(index: Int) = "$TEST_URL/$index"
-
         private val SAMPLE_TEXT = arrayOf(
             "Hello World".toByteArray(Charsets.UTF_8),
             "Another Random World".toByteArray(Charsets.UTF_8),

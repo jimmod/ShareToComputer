@@ -31,6 +31,8 @@ import com.google.zxing.client.android.Intents.Scan
 import com.jim.sharetocomputer.WebUploadService
 import com.jim.sharetocomputer.gateway.ActivityHelper
 import com.jim.sharetocomputer.ui.DummyActivity
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert
 import org.junit.Before
@@ -38,6 +40,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows
+import org.robolectric.shadows.ShadowLooper
 
 @RunWith(AndroidJUnit4::class)
 class ReceiveNavigationTest {
@@ -62,7 +65,11 @@ class ReceiveNavigationTest {
             .respondWith(Instrumentation.ActivityResult(AppCompatActivity.RESULT_CANCELED, null))
 
         runBlocking {
-            navigation.openScanQrCode()
+            val deferred = async(start = CoroutineStart.UNDISPATCHED) {
+                navigation.openScanQrCode()
+            }
+            ShadowLooper.idleMainLooper()
+            deferred.await()
         }
 
         Intents.intended(IntentMatchers.hasAction(Scan.ACTION))

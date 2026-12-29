@@ -32,8 +32,6 @@ import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import org.koin.test.KoinTest
-import org.koin.test.inject
-import org.koin.test.mock.declareMock
 import org.mockito.Mockito
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
@@ -44,24 +42,23 @@ import java.io.File
 class WebServerServiceTest : KoinTest {
 
     private val application by lazy { ApplicationProvider.getApplicationContext<Application>() }
-    private val webServerText by inject<WebServerText>()
-    private val webServerSingleFile by inject<WebServerSingleFile>()
-    private val webServerMultipleFiles by inject<WebServerMultipleFiles>()
-
-    private val testModule = module {
-        single { webServerText }
-        single { webServerSingleFile }
-        single { webServerMultipleFiles }
-    }
+    private lateinit var webServerText: WebServerText
+    private lateinit var webServerSingleFile: WebServerSingleFile
+    private lateinit var webServerMultipleFiles: WebServerMultipleFiles
 
     @Before
     fun before() {
+        webServerText = Mockito.mock(WebServerText::class.java)
+        webServerSingleFile = Mockito.mock(WebServerSingleFile::class.java)
+        webServerMultipleFiles = Mockito.mock(WebServerMultipleFiles::class.java)
+        val testModule = module {
+            single { webServerText }
+            single { webServerSingleFile }
+            single { webServerMultipleFiles }
+        }
         startKoin {
             modules(testModule)
         }
-        declareMock<WebServerText>()
-        declareMock<WebServerSingleFile>()
-        declareMock<WebServerMultipleFiles>()
         Mockito.`when`(webServerText.lastAccessTime).thenReturn(System.currentTimeMillis())
         Mockito.`when`(webServerSingleFile.lastAccessTime).thenReturn(System.currentTimeMillis())
         Mockito.`when`(webServerMultipleFiles.lastAccessTime).thenReturn(System.currentTimeMillis())

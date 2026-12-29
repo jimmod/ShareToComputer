@@ -50,7 +50,7 @@ class SettingFragment : PreferenceFragmentCompat() {
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
-    ): View? {
+    ): View {
         MyLog.i("onCreate")
         return super.onCreateView(inflater, container, savedInstanceState)
     }
@@ -75,22 +75,23 @@ class SettingFragment : PreferenceFragmentCompat() {
     }
 
     private fun sendFeedback() {
+        val currentActivity = requireActivity()
         val logFileUri = FileProvider.getUriForFile(
-            activity!!, "com.jim.sharetocomputer.provider",
+            currentActivity, "com.jim.sharetocomputer.provider",
             File(MyLog.logFilePath())
         )
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "message/rfc822"
             putExtra(Intent.EXTRA_EMAIL, arrayOf(Application.EMAIL_ADDRESS))
-            putExtra(Intent.EXTRA_TEXT, getDeviceInfo(activity!!))
-            putExtra(Intent.EXTRA_SUBJECT, activity!!.getString(R.string.feedback_mail_title))
+            putExtra(Intent.EXTRA_TEXT, getDeviceInfo(currentActivity))
+            putExtra(Intent.EXTRA_SUBJECT, currentActivity.getString(R.string.feedback_mail_title))
             putExtra(Intent.EXTRA_STREAM, logFileUri)
         }
-        if (intent.resolveActivity(activity!!.packageManager) != null) {
+        if (intent.resolveActivity(currentActivity.packageManager) != null) {
             startActivity(intent)
         } else {
             MyLog.w("No mail application found")
-            Toast.makeText(activity, R.string.error_fail_send_feedback, Toast.LENGTH_SHORT).show()
+            Toast.makeText(currentActivity, R.string.error_fail_send_feedback, Toast.LENGTH_SHORT).show()
         }
     }
 

@@ -125,6 +125,8 @@ class WebServerReceive(val context: Context, port: Int) : WebServer(port) {
                     )
                     .toByteArray()
             }
+        } else if (session?.uri == "/favicon.ico") {
+            return faviconResponse(context)
         } else if (session?.uri == "/") {
             return generateHtmlFileResponse("web/receive.html", Status.OK) {
                 it.replace("[[title]]", context.getAppName()).toByteArray()

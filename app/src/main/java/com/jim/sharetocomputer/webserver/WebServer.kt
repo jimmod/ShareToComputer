@@ -16,6 +16,8 @@
 */
 package com.jim.sharetocomputer.webserver
 
+import android.content.Context
+import android.content.res.AssetManager
 import com.google.gson.Gson
 import com.jim.sharetocomputer.FileInfo
 import com.jim.sharetocomputer.ShareInfo
@@ -35,6 +37,16 @@ open class WebServer(port: Int) : NanoHTTPD(port) {
             Response.Status.OK,
             "application/json",
             InputStreamNotifyWebServer(inputStream, this),
+            -1
+        )
+    }
+
+    protected fun faviconResponse(context: Context): Response {
+        val fis = context.assets.open("web/favicon.ico", AssetManager.ACCESS_BUFFER)
+        return newFixedLengthResponse(
+            Response.Status.OK,
+            "image/x-icon",
+            InputStreamNotifyWebServer(fis, this),
             -1
         )
     }

@@ -48,16 +48,30 @@ class WebServerSingleFile(private val context: Context, port: Int) : WebServer(p
         } else if (session.uri == "/favicon.ico") {
             return faviconResponse(context)
         } else {
-            val fis = context.contentResolver.openInputStream(uri!!)
-            val fileSize = context.getFileSize(uri!!)
-            MyLog.d("*Response:$uri (size=$fileSize)")
+            val currentUri = uri!!
+            val fis = try {
+                context.contentResolver.openInputStream(currentUri)
+            } catch (e: Exception) {
+                MyLog.e("Unable to open input stream for $currentUri", e)
+                null
+            }
+            if (fis == null) {
+                MyLog.w("Input stream unavailable for $currentUri")
+                return newFixedLengthResponse(
+                    Response.Status.BAD_REQUEST,
+                    ClipDescription.MIMETYPE_TEXT_PLAIN,
+                    "Unable to read shared content"
+                )
+            }
+            val fileSize = context.getFileSize(currentUri)
+            MyLog.d("*Response:$currentUri (size=$fileSize)")
             return newFixedLengthResponse(
                 Response.Status.OK,
                 null,
-                InputStreamNotifyWebServer(fis!!, this),
+                InputStreamNotifyWebServer(fis, this),
                 fileSize
             ).apply {
-                addHeader("Content-Disposition", contentDisposition(context.getFileName(uri!!)))
+                addHeader("Content-Disposition", contentDisposition(context.getFileName(currentUri)))
             }
         }
     }

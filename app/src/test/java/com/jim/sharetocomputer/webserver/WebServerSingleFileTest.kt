@@ -98,6 +98,14 @@ class WebServerSingleFileTest {
     }
 
     @Test
+    fun unreadable_uri_returns_bad_request_instead_of_crashing() {
+        webServer.setUri(Uri.parse("file:///nonexistent/path/contact.vcf"))
+
+        val (code, _) = httpGet(testUrl)
+        Assert.assertEquals(400, code)
+    }
+
+    @Test
     fun response_includes_content_length_and_attachment_disposition() {
         val tempFile = java.io.File.createTempFile("sample", ".txt").apply {
             writeText(SAMPLE_TEXT)

@@ -97,7 +97,7 @@ class SendFragmentTest {
             isSharing.value = true
             deviceIp.value = ip
             devicePort.value = port
-            qrCodeDrawable.value = application.getDrawable(R.drawable.abc_ab_share_pack_mtrl_alpha)
+            qrCodeDrawable.value = application.getDrawable(R.mipmap.ic_launcher_round)
         }
 
         launchFragment()

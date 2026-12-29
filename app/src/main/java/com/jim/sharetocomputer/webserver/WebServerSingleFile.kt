@@ -55,7 +55,7 @@ class WebServerSingleFile(private val context: Context, port: Int) : WebServer(p
                 InputStreamNotifyWebServer(fis!!, this),
                 -1
             ).apply {
-                addHeader("Content-Disposition", "filename=\"${context.getFileName(uri!!)}\"")
+                addHeader("Content-Disposition", contentDisposition(context.getFileName(uri!!)))
             }
         }
     }

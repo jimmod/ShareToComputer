@@ -44,6 +44,8 @@ class WebServerSingleFile(private val context: Context, port: Int) : WebServer(p
             )
         } else if (session.uri == "/info") {
             return infoResponse(1, listOf(FileInfo(context.getFileName(uri!!))))
+        } else if (session.uri == "/favicon.ico") {
+            return faviconResponse(context)
         } else {
             val fis = context.contentResolver.openInputStream(uri!!)
             MyLog.d("*Response:$uri")

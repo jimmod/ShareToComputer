@@ -58,6 +58,8 @@ class WebServerMultipleFiles(private val context: Context, port: Int) : WebServe
                 )
             } else if (session.uri == "/zip") {
                 zipResponse()
+            } else if (session.uri == "/favicon.ico") {
+                faviconResponse(context)
             } else if (session.uri.matches("/[0-9]+".toRegex())) {
                 val index = session.uri.split("/")[1].toInt()
                 require(index < uris!!.size)

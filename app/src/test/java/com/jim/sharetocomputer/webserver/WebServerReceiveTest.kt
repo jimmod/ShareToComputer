@@ -74,6 +74,13 @@ class WebServerReceiveTest {
         assertEquals(405, code)
     }
 
+    @Test
+    fun get_favicon() {
+        val (code, content) = httpGet("$testUrl/favicon.ico")
+        assertEquals(200, code)
+        assert(content != null && content.isNotEmpty())
+    }
+
     private fun httpGet(url: String): Pair<Int, ByteArray?> {
         val obj = URL(url)
         val con = obj.openConnection() as HttpURLConnection

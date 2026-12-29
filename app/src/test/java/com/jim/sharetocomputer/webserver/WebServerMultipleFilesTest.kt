@@ -137,6 +137,16 @@ class WebServerMultipleFilesTest {
         Assert.assertEquals(200, code)
     }
 
+    @Test
+    fun get_favicon() {
+        webServer.setUris(uris)
+
+        val (code, content) = httpGetContent("$testUrl/favicon.ico")
+        Assert.assertEquals(200, code)
+        Assert.assertNotNull(content)
+        Assert.assertTrue(content!!.isNotEmpty())
+    }
+
     private fun httpGetFile(url: String): Pair<Int, File?> {
         val obj = URL(url)
         val con = obj.openConnection() as HttpURLConnection

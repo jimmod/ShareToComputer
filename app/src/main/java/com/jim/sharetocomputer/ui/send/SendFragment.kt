@@ -25,7 +25,7 @@ import androidx.fragment.app.Fragment
 import com.jim.sharetocomputer.ShareRequest
 import com.jim.sharetocomputer.databinding.FragmentSendBinding
 import com.jim.sharetocomputer.logging.MyLog
-import org.koin.android.viewmodel.ext.android.viewModel
+import org.koin.androidx.viewmodel.ext.android.viewModel
 
 
 class SendFragment : Fragment() {
@@ -38,7 +38,7 @@ class SendFragment : Fragment() {
         savedInstanceState: Bundle?
     ): View? {
         MyLog.i("onCreate")
-        sendViewModel.activity = activity!!
+        sendViewModel.activity = requireActivity()
         val binding = FragmentSendBinding.inflate(inflater, container, false)
         binding.lifecycleOwner = this
         binding.viewModel = sendViewModel

@@ -25,9 +25,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jim.sharetocomputer.DownloadService
 import com.jim.sharetocomputer.QrCodeInfo
 import com.jim.sharetocomputer.gateway.WifiApi
-import com.nhaarman.mockitokotlin2.given
-import com.nhaarman.mockitokotlin2.mock
-import com.nhaarman.mockitokotlin2.verify
+import org.mockito.kotlin.given
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert
 import org.junit.Test

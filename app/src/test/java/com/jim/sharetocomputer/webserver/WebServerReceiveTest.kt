@@ -36,8 +36,12 @@ import java.net.URL
 class WebServerReceiveTest {
 
     private val webServer by lazy {
-        WebServerReceive(application, TEST_PORT)
+        WebServerReceive(application, 0)
     }
+    private val testUrl: String
+        get() = "http://localhost:${webServer.listeningPort}"
+    private val testUrlUpload: String
+        get() = "$testUrl/upload"
     private val application by lazy {
         ApplicationProvider.getApplicationContext<Application>()
     }
@@ -60,13 +64,13 @@ class WebServerReceiveTest {
 
     @Test
     fun default_content() {
-        val (code, _) = httpGet(TEST_URL)
+        val (code, _) = httpGet(testUrl)
         assertEquals(200, code)
     }
 
     @Test
     fun upload_url_should_reject_http_get() {
-        val (code, _) = httpGet(TEST_URL_UPLOAD)
+        val (code, _) = httpGet(testUrlUpload)
         assertEquals(405, code)
     }
 
@@ -84,13 +88,4 @@ class WebServerReceiveTest {
         }
         return Pair(code, content)
     }
-
-    companion object {
-        private const val TEST_PORT = 8080
-        private const val TEST_URL = "http://localhost:$TEST_PORT"
-        private const val TEST_URL_UPLOAD = "http://localhost:$TEST_PORT/upload"
-
-
-    }
-
 }

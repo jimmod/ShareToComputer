@@ -10,6 +10,7 @@ import android.os.Build
 import android.provider.OpenableColumns
 import com.jim.sharetocomputer.R
 import com.jim.sharetocomputer.logging.MyLog
+import java.util.Locale
 
 
 internal fun Context.getAppName(): String = getString(R.string.app_name)
@@ -19,7 +20,10 @@ internal fun Context.getFileName(uri: Uri): String {
     if (uri.scheme == "content") {
         contentResolver.query(uri, null, null, null, null).use { cursor ->
             if (cursor != null && cursor.moveToFirst()) {
-                result = cursor.getString(cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME))
+                val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (index >= 0) {
+                    result = cursor.getString(index)
+                }
             }
         }
     }
@@ -42,6 +46,7 @@ internal fun Context.getIp(): String {
     }
     val ipAddress = wifiManager.connectionInfo.ipAddress
     val ipAddressFormat = String.format(
+        Locale.US,
         "%d.%d.%d.%d",
         ipAddress and 0xff,
         ipAddress shr 8 and 0xff,
@@ -55,7 +60,7 @@ internal fun Context.getIp(): String {
 internal fun Context.getAppVersionName(): String {
     var v = ""
     try {
-        v = packageManager.getPackageInfo(packageName, 0).versionName
+        v = packageManager.getPackageInfo(packageName, 0).versionName ?: ""
     } catch (e: PackageManager.NameNotFoundException) {
     }
     return v

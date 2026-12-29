@@ -24,6 +24,14 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Cache Robolectric SDK jars
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-sdk-${{ hashFiles('app/build.gradle', 'app/src/test/resources/robolectric.properties') }}
+          restore-keys: |
+            robolectric-sdk-
+
       - name: Run lint, unit tests, and build APKs
         run: ./gradlew lint testDebugUnitTest assembleDebug assembleDebugAndroidTest assembleRelease
 

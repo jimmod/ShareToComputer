@@ -42,10 +42,20 @@
                 style="@style/AppTheme.Button"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
                 android:background="@drawable/button_round_corner_primary"
                 android:enabled="@{viewModel.isAbleToShare()}"
                 android:onClick="@{() -> viewModel.selectFile()}"
                 android:text="@string/share_file" />
+
+            <Button
+                android:id="@+id/share_text"
+                style="@style/AppTheme.Button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/button_round_corner_primary"
+                android:enabled="@{viewModel.isAbleToShare()}"
+                android:text="@string/share_text" />
 
         </LinearLayout>
 

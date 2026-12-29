@@ -22,6 +22,7 @@ import android.net.Uri
 import com.jim.sharetocomputer.FileInfo
 import com.jim.sharetocomputer.Message
 import com.jim.sharetocomputer.ext.getFileName
+import com.jim.sharetocomputer.ext.getFileSize
 import com.jim.sharetocomputer.logging.MyLog
 
 class WebServerSingleFile(private val context: Context, port: Int) : WebServer(port) {
@@ -62,14 +63,15 @@ class WebServerSingleFile(private val context: Context, port: Int) : WebServer(p
                     "Unable to read shared content"
                 )
             }
-            MyLog.d("*Response:$currentUri")
+            val fileSize = context.getFileSize(currentUri)
+            MyLog.d("*Response:$currentUri (size=$fileSize)")
             return newFixedLengthResponse(
                 Response.Status.OK,
                 null,
                 InputStreamNotifyWebServer(fis, this),
-                -1
+                fileSize
             ).apply {
-                addHeader("Content-Disposition", "filename=\"${context.getFileName(currentUri)}\"")
+                addHeader("Content-Disposition", contentDisposition(context.getFileName(currentUri)))
             }
         }
     }

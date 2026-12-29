@@ -24,6 +24,7 @@ import com.jim.sharetocomputer.ShareInfo
 import com.jim.sharetocomputer.logging.MyLog
 import fi.iki.elonen.NanoHTTPD
 import java.io.ByteArrayInputStream
+import java.net.URLEncoder
 
 open class WebServer(port: Int) : NanoHTTPD(port) {
 
@@ -49,6 +50,21 @@ open class WebServer(port: Int) : NanoHTTPD(port) {
             InputStreamNotifyWebServer(fis, this),
             -1
         )
+    }
+
+    protected fun contentDisposition(filename: String): String {
+        val safeAscii = filename.replace(Regex("[^\\x20-\\x7E]"), "_").replace("\"", "_")
+        val encoded = URLEncoder.encode(filename, "UTF-8").replace("+", "%20")
+        return "attachment; filename=\"$safeAscii\"; filename*=UTF-8''$encoded"
+    }
+
+    protected fun escapeHtml(text: String): String {
+        return text
+            .replace("&", "&amp;")
+            .replace("<", "&lt;")
+            .replace(">", "&gt;")
+            .replace("\"", "&quot;")
+            .replace("'", "&#39;")
     }
 
     open fun notifyAccess() {

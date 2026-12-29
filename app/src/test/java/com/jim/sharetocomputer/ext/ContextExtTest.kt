@@ -69,4 +69,10 @@ class ContextExtTest {
         assertEquals(true, application.isOnWifi())
     }
 
+    @Test
+    fun isOnWifi_connected_to_vpn_only() {
+        application.setupVpnConnection()
+        assertEquals(true, application.isOnWifi())
+    }
+
 }

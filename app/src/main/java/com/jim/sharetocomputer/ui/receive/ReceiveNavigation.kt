@@ -27,6 +27,7 @@ import com.google.gson.JsonSyntaxException
 import com.google.zxing.integration.android.IntentIntegrator
 import com.google.zxing.integration.android.IntentResult
 import com.jim.sharetocomputer.AllOpen
+import com.jim.sharetocomputer.Application
 import com.jim.sharetocomputer.QrCodeInfo
 import com.jim.sharetocomputer.R
 import com.jim.sharetocomputer.WebUploadService
@@ -52,10 +53,8 @@ class ReceiveNavigation(val fragment: Fragment, val activityHelper: ActivityHelp
             result.resultData
         )
         val contents = resultQrCode?.contents ?: return null
-        return try {
-            Gson().fromJson(contents, QrCodeInfo::class.java)
-        } catch (e: JsonSyntaxException) {
-            MyLog.w("Error on parsing QR Code result", e)
+        val parsed = parseQrCodeContent(contents)
+        if (parsed == null) {
             GlobalScope.launch(TestableDispatchers.Main) {
                 Toast.makeText(
                     activity,
@@ -63,6 +62,22 @@ class ReceiveNavigation(val fragment: Fragment, val activityHelper: ActivityHelp
                     Toast.LENGTH_LONG
                 ).show()
             }
+        }
+        return parsed
+    }
+
+    internal fun parseQrCodeContent(contents: String): QrCodeInfo? {
+        val trimmed = contents.trim()
+        if (trimmed.startsWith("http://", ignoreCase = true) ||
+            trimmed.startsWith("https://", ignoreCase = true)
+        ) {
+            return QrCodeInfo(Application.QR_CODE_VERSION, trimmed)
+        }
+        return try {
+            val info = Gson().fromJson(trimmed, QrCodeInfo::class.java)
+            if (info?.url.isNullOrBlank()) null else info
+        } catch (e: JsonSyntaxException) {
+            MyLog.w("Error on parsing QR Code result", e)
             null
         }
     }

@@ -89,4 +89,27 @@ class ReceiveNavigationTest {
             IntentMatchers.hasComponent(WebUploadService::class.java.name)
         )
     }
+
+    @Test
+    fun parseQrCodeContent_accepts_plain_url() {
+        val navigation = ReceiveNavigation(fragment, ActivityHelper())
+        val info = navigation.parseQrCodeContent("http://192.168.0.10:8080")
+        Assert.assertNotNull(info)
+        Assert.assertEquals("http://192.168.0.10:8080", info!!.url)
+    }
+
+    @Test
+    fun parseQrCodeContent_accepts_legacy_json() {
+        val navigation = ReceiveNavigation(fragment, ActivityHelper())
+        val info = navigation.parseQrCodeContent("""{"version":2,"url":"http://192.168.0.10:8080"}""")
+        Assert.assertNotNull(info)
+        Assert.assertEquals(2, info!!.version)
+        Assert.assertEquals("http://192.168.0.10:8080", info.url)
+    }
+
+    @Test
+    fun parseQrCodeContent_rejects_invalid_text() {
+        val navigation = ReceiveNavigation(fragment, ActivityHelper())
+        Assert.assertNull(navigation.parseQrCodeContent("not-a-url-or-json"))
+    }
 }

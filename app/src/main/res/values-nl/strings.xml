@@ -5,7 +5,7 @@
     <string name="channel_name">Standaardmelding</string>
     <string name="channel_description">Algemene melding</string>
     <string name="notification_title">&appname;</string>
-    <string name="notification_server_text">Open in je browserQ http://%1$s:%2$s</string>
+    <string name="notification_server_text">Open in je browser http://%1$s:%2$s</string>
     <string name="download_url">http://%1$s:%2$s</string>
     <string name="about">Over</string>
     <string name="version">Versie</string>

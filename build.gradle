@@ -2,43 +2,43 @@
 
 buildscript {
     ext {
+        // Build plugins
+        agpVersion = '8.9.1'
+        kotlinVersion = '2.0.21'
+        navigationVersion = '2.9.0'
+        jacocoVersion = '0.8.12'
+
         // App dependencies
-        kotlinVersion = '1.3.50'
-        kotlinCoroutinesVersion = '1.2.2'
-        koinVersion = '2.0.1'
-        navigationVersion = '2.1.0'
+        kotlinCoroutinesVersion = '1.10.2'
+        koinVersion = '4.0.0'
 
-        espressoVersion = '3.2.0'
-        testExtCore = '1.2.0'
-
-        jacocoVersion = '0.8.2'
+        // Test dependencies
+        espressoVersion = '3.6.1'
+        testCoreVersion = '1.6.1'
+        mockitoVersion = '5.14.2'
     }
 
     repositories {
         google()
-        jcenter()
+        mavenCentral()
     }
 
     dependencies {
-        classpath 'com.android.tools.build:gradle:3.5.1'
+        classpath "com.android.tools.build:gradle:$agpVersion"
         classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlinVersion"
         classpath "org.jetbrains.kotlin:kotlin-allopen:$kotlinVersion"
         classpath "androidx.navigation:navigation-safe-args-gradle-plugin:$navigationVersion"
         classpath "org.jacoco:org.jacoco.core:$jacocoVersion"
-
-        // NOTE: Do not place your application dependencies here; they belong
-        // in the individual module build.gradle files
     }
 }
 
 allprojects {
     repositories {
         google()
-        jcenter()
-        maven { url "https://oss.sonatype.org/content/repositories/snapshots" }
+        mavenCentral()
     }
 }
 
-task clean(type: Delete) {
-    delete rootProject.buildDir
+tasks.register('clean', Delete) {
+    delete rootProject.layout.buildDirectory
 }

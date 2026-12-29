@@ -21,6 +21,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
+import com.jim.sharetocomputer.BuildConfig
 import com.jim.sharetocomputer.databinding.FragmentAboutBinding
 
 class AboutFragment : Fragment() {
@@ -31,6 +32,7 @@ class AboutFragment : Fragment() {
         savedInstanceState: Bundle?
     ): View? {
         val binding = FragmentAboutBinding.inflate(inflater, container, false)
+        binding.versionName.text = BuildConfig.VERSION_NAME
         return binding.root
     }
 

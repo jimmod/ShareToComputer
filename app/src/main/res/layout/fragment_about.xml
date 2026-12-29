@@ -56,13 +56,14 @@
             android:textSize="14sp" />
 
         <TextView
+            android:id="@+id/version_name"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="20dp"
             android:layout_marginBottom="5dp"
             android:autoLink="all"
-            android:text="@string/version_name"
-            android:textSize="16sp" />
+            android:textSize="16sp"
+            tools:text="2.0.1" />
 
         <TextView
             android:layout_width="wrap_content"

@@ -1,7 +1,6 @@
 <!DOCTYPE resources [<!ENTITY appname "Share to Computer">]>
 <resources>
     <string name="app_name">&appname;</string>
-    <string name="version_name">1.1.5</string>
     <string name="channel_name">Domyślne powiadomienie</string>
     <string name="channel_description">Wspólne powiadomienie</string>
     <string name="notification_title">&appname;</string>

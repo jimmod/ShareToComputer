@@ -4,6 +4,8 @@ import android.app.Instrumentation
 import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import android.provider.MediaStore
 import androidx.appcompat.app.AppCompatActivity
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
@@ -73,7 +75,12 @@ class MainScreenTest {
             clipData = ClipData("", emptyArray(), item)
         }
         val result = Instrumentation.ActivityResult(AppCompatActivity.RESULT_OK, resultIntent)
-        Intents.intending(IntentMatchers.hasAction(Intent.ACTION_PICK)).respondWith(result)
+        val expectedAction = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            MediaStore.ACTION_PICK_IMAGES
+        } else {
+            Intent.ACTION_OPEN_DOCUMENT
+        }
+        Intents.intending(IntentMatchers.hasAction(expectedAction)).respondWith(result)
     }
 
     private fun clickShareImage() {

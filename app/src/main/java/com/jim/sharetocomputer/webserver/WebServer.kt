@@ -55,7 +55,7 @@ open class WebServer(port: Int) : NanoHTTPD(port) {
     protected fun contentDisposition(filename: String): String {
         val safeAscii = filename.replace(Regex("[^\\x20-\\x7E]"), "_").replace("\"", "_")
         val encoded = URLEncoder.encode(filename, "UTF-8").replace("+", "%20")
-        return "filename=\"$safeAscii\"; filename*=UTF-8''$encoded"
+        return "attachment; filename=\"$safeAscii\"; filename*=UTF-8''$encoded"
     }
 
     protected fun escapeHtml(text: String): String {

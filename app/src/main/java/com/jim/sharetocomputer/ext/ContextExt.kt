@@ -10,6 +10,7 @@ import android.os.Build
 import android.provider.OpenableColumns
 import com.jim.sharetocomputer.R
 import com.jim.sharetocomputer.logging.MyLog
+import java.io.File
 import java.net.Inet4Address
 import java.net.NetworkInterface
 import java.util.Locale
@@ -37,6 +38,32 @@ internal fun Context.getFileName(uri: Uri): String {
         }
     }
     return result ?: "unknown"
+}
+
+internal fun Context.getFileSize(uri: Uri): Long {
+    if (uri.scheme == "content") {
+        try {
+            contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)
+                ?.use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        val index = cursor.getColumnIndex(OpenableColumns.SIZE)
+                        if (index >= 0 && !cursor.isNull(index)) {
+                            val size = cursor.getLong(index)
+                            if (size >= 0L) return size
+                        }
+                    }
+                }
+        } catch (e: Exception) {
+            MyLog.w("Failed to query file size for $uri", e)
+        }
+    } else if (uri.scheme == "file") {
+        val path = uri.path
+        if (path != null) {
+            val file = File(path)
+            if (file.exists()) return file.length()
+        }
+    }
+    return -1L
 }
 
 internal fun Context.getIp(): String {

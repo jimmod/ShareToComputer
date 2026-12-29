@@ -20,101 +20,65 @@ package com.jim.sharetocomputer.gateway
 
 import android.app.Instrumentation
 import android.content.Intent
-import android.util.SparseArray
-import androidx.fragment.app.Fragment
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.FragmentActivity
 import com.google.zxing.integration.android.IntentIntegrator
 import com.jim.sharetocomputer.AllOpen
 import com.jim.sharetocomputer.coroutines.TestableDispatchers
 import com.jim.sharetocomputer.logging.MyLog
-import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.suspendCancellableCoroutine
+import java.util.UUID
+import kotlin.coroutines.resume
 
 @AllOpen
 class ActivityHelper {
 
-    fun startActivityForResult(
+    @OptIn(DelicateCoroutinesApi::class)
+    suspend fun startActivityForResult(
         activity: FragmentActivity,
         intent: Intent
     ): Instrumentation.ActivityResult? {
         if (activity.isFinishing) {
             return null
         }
-        val result = CompletableDeferred<Instrumentation.ActivityResult>()
-        val requestCode = (Math.random() * 1000).toInt()
-
-        var fragment = activity.supportFragmentManager.findFragmentByTag(TAG) as FragmentHelper?
-        if (fragment == null) {
-            fragment = FragmentHelper()
+        val key = "activity_helper_${UUID.randomUUID()}"
+        return suspendCancellableCoroutine { cont ->
+            var launcher: ActivityResultLauncher<Intent>? = null
             GlobalScope.launch(TestableDispatchers.Main) {
-                MyLog.d("Add headless fragment")
-                activity.supportFragmentManager
-                    .beginTransaction()
-                    .add(fragment, TAG)
-                    .commitNowAllowingStateLoss()
+                launcher = activity.activityResultRegistry.register(
+                    key,
+                    ActivityResultContracts.StartActivityForResult()
+                ) { activityResult ->
+                    MyLog.i("onActivityResult ${activityResult.resultCode}|${activityResult.data?.extras?.keySet()}")
+                    launcher?.unregister()
+                    if (cont.isActive) {
+                        cont.resume(
+                            Instrumentation.ActivityResult(
+                                activityResult.resultCode,
+                                activityResult.data
+                            )
+                        )
+                    }
+                }
+                launcher?.launch(intent)
             }
-        }
-        fragment.addMapping(requestCode, result)
-
-        GlobalScope.launch(TestableDispatchers.Main) {
-            fragment.startActivityForResult(intent, requestCode)
-        }
-        return runBlocking {
-            return@runBlocking result.await()
+            cont.invokeOnCancellation {
+                launcher?.unregister()
+            }
         }
     }
 
-
-    fun startQrCodeScan(activity: FragmentActivity): Instrumentation.ActivityResult? {
+    @Suppress("DEPRECATION")
+    suspend fun startQrCodeScan(activity: FragmentActivity): Instrumentation.ActivityResult? {
         if (activity.isFinishing) {
             return null
         }
-        val result = CompletableDeferred<Instrumentation.ActivityResult>()
-        val requestCode = IntentIntegrator.REQUEST_CODE
-
-        var fragment = activity.supportFragmentManager.findFragmentByTag(TAG) as FragmentHelper?
-        if (fragment==null) {
-            fragment = FragmentHelper()
-            GlobalScope.launch(TestableDispatchers.Main) {
-                MyLog.d("Add headless fragment")
-                activity.supportFragmentManager
-                    .beginTransaction()
-                    .add(fragment, TAG)
-                    .commitNowAllowingStateLoss()
-            }
-        }
-        fragment.addMapping(requestCode, result)
-
-        GlobalScope.launch(TestableDispatchers.Main) {
-            IntentIntegrator.forSupportFragment(fragment).initiateScan()
-        }
-        return runBlocking {
-            return@runBlocking result.await()
-        }
+        val intent = IntentIntegrator(activity).createScanIntent()
+        return startActivityForResult(activity, intent)
     }
 
 }
-
-class FragmentHelper : Fragment() {
-
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        MyLog.i("onActivityResult $requestCode|$resultCode|${data?.extras?.keySet()}")
-        map[requestCode].complete(Instrumentation.ActivityResult(resultCode, data))
-        map.remove(requestCode)
-    }
-
-    fun addMapping(requestCode: Int, result: CompletableDeferred<Instrumentation.ActivityResult>) {
-        MyLog.d("Add result code mapping $requestCode|")
-        map.put(requestCode, result)
-    }
-
-    companion object {
-        private val map = SparseArray<CompletableDeferred<Instrumentation.ActivityResult>>()
-    }
-
-}
-
-private const val TAG = "startActivityForResult"

@@ -18,15 +18,16 @@
 
 package com.jim.sharetocomputer.ui.send
 
+import android.annotation.SuppressLint
 import android.app.Instrumentation
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.provider.MediaStore
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.graphics.drawable.toDrawable
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MediatorLiveData
@@ -57,6 +58,7 @@ class SendViewModel(context: Context, val wifiApi: WifiApi, val activityHelper: 
     private val devicePort = WebServerService.port
     private var qrCode = MutableLiveData<Drawable>()
     private var qrCodeBitmap: Bitmap? = null
+    @SuppressLint("StaticFieldLeak")
     lateinit var activity: FragmentActivity
 
     init {
@@ -122,7 +124,7 @@ class SendViewModel(context: Context, val wifiApi: WifiApi, val activityHelper: 
             deviceIp.value = wifiApi.getIp()
             qrCodeBitmap?.recycle()
             qrCodeBitmap = generateQrCode()
-            qrCode.value = BitmapDrawable(context.resources, qrCodeBitmap)
+            qrCode.value = qrCodeBitmap?.toDrawable(context.resources)
         }
     }
 

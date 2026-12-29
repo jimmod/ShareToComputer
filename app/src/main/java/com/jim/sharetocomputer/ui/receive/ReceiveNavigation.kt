@@ -33,37 +33,38 @@ import com.jim.sharetocomputer.WebUploadService
 import com.jim.sharetocomputer.coroutines.TestableDispatchers
 import com.jim.sharetocomputer.gateway.ActivityHelper
 import com.jim.sharetocomputer.logging.MyLog
+import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
-import org.koin.core.KoinComponent
-import kotlin.coroutines.resume
-import kotlin.coroutines.suspendCoroutine
+import org.koin.core.component.KoinComponent
 
 @AllOpen
-class ReceiveNavigation(val fragment: Fragment, val activityHelper: ActivityHelper): KoinComponent {
+class ReceiveNavigation(val fragment: Fragment, val activityHelper: ActivityHelper) : KoinComponent {
 
-    suspend fun openScanQrCode() = suspendCoroutine<QrCodeInfo?> { cont ->
-        activityHelper.startQrCodeScan(fragment.activity!!)?.let { result ->
-            val resultQrCode: IntentResult? = IntentIntegrator.parseActivityResult(
-                IntentIntegrator.REQUEST_CODE,
-                result.resultCode,
-                result.resultData
-            )
-            try {
-                cont.resume(Gson().fromJson(resultQrCode!!.contents, QrCodeInfo::class.java))
-                return@suspendCoroutine
-            } catch (e: JsonSyntaxException) {
-                MyLog.w("Error on parsing QR Code result", e)
-                GlobalScope.launch(TestableDispatchers.Main) {
-                    Toast.makeText(
-                        fragment.activity!!,
-                        R.string.warning_unknown_qrcode,
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
+    @OptIn(DelicateCoroutinesApi::class)
+    @Suppress("DEPRECATION")
+    suspend fun openScanQrCode(): QrCodeInfo? {
+        val activity = fragment.activity ?: return null
+        val result = activityHelper.startQrCodeScan(activity) ?: return null
+        val resultQrCode: IntentResult? = IntentIntegrator.parseActivityResult(
+            IntentIntegrator.REQUEST_CODE,
+            result.resultCode,
+            result.resultData
+        )
+        val contents = resultQrCode?.contents ?: return null
+        return try {
+            Gson().fromJson(contents, QrCodeInfo::class.java)
+        } catch (e: JsonSyntaxException) {
+            MyLog.w("Error on parsing QR Code result", e)
+            GlobalScope.launch(TestableDispatchers.Main) {
+                Toast.makeText(
+                    activity,
+                    R.string.warning_unknown_qrcode,
+                    Toast.LENGTH_LONG
+                ).show()
             }
+            null
         }
-        cont.resume(null)
     }
 
     fun startWebUploadService() {
@@ -79,9 +80,8 @@ class ReceiveNavigation(val fragment: Fragment, val activityHelper: ActivityHelp
 
     fun stopWebUploadService() {
         fragment.context?.run {
-            stopService(
-                Intent(this, WebUploadService::class.java)
-            )
+            val intent = Intent(this, WebUploadService::class.java)
+            stopService(intent)
         }
     }
 

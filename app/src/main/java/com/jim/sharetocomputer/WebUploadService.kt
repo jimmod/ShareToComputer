@@ -32,6 +32,7 @@ import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.MutableLiveData
 import com.jim.sharetocomputer.ext.getIp
 import com.jim.sharetocomputer.logging.MyLog
@@ -57,7 +58,7 @@ class WebUploadService : Service() {
         super.onCreate()
         isRunning.value = true
         val filter = IntentFilter(WifiManager.NETWORK_STATE_CHANGED_ACTION)
-        registerReceiver(wifiListener, filter)
+        ContextCompat.registerReceiver(this, wifiListener, filter, ContextCompat.RECEIVER_EXPORTED)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -108,7 +109,7 @@ class WebUploadService : Service() {
         val stopIntent = ActionActivity.stopShareIntent(this)
         val stopPendingIntent = TaskStackBuilder.create(this).run {
             addNextIntentWithParentStack(stopIntent)
-            getPendingIntent(0, PendingIntent.FLAG_UPDATE_CURRENT)
+            getPendingIntent(0, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         }
         val builder = NotificationCompat.Builder(this, Application.CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)

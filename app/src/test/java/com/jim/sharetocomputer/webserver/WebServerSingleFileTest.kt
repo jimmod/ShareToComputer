@@ -97,6 +97,14 @@ class WebServerSingleFileTest {
         Assert.assertEquals("21", shareInfo.files[0].filename)
     }
 
+    @Test
+    fun unreadable_uri_returns_bad_request_instead_of_crashing() {
+        webServer.setUri(Uri.parse("file:///nonexistent/path/contact.vcf"))
+
+        val (code, _) = httpGet(testUrl)
+        Assert.assertEquals(400, code)
+    }
+
     private fun httpGet(url: String): Pair<Int, ByteArray?> {
         val obj = URL(url)
         val con = obj.openConnection() as HttpURLConnection

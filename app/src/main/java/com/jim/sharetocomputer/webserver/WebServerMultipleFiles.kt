@@ -115,11 +115,23 @@ class WebServerMultipleFiles(private val context: Context, port: Int) : WebServe
     }
 
     private fun contentUriResponse(uri: Uri): Response {
-        val fis = context.contentResolver.openInputStream(uri)
+        val fis = try {
+            context.contentResolver.openInputStream(uri)
+        } catch (e: Exception) {
+            MyLog.e("Unable to open input stream for $uri", e)
+            null
+        }
+        if (fis == null) {
+            return newFixedLengthResponse(
+                Response.Status.BAD_REQUEST,
+                ClipDescription.MIMETYPE_TEXT_PLAIN,
+                "Unable to read shared content"
+            )
+        }
         return newFixedLengthResponse(
             Response.Status.OK,
             null,
-            InputStreamNotifyWebServer(fis!!, this),
+            InputStreamNotifyWebServer(fis, this),
             -1
         ).apply {
             addHeader("Content-Disposition", "filename=\"${context.getFileName(uri)}\"")
@@ -141,20 +153,24 @@ class WebServerMultipleFiles(private val context: Context, port: Int) : WebServe
             ZipOutputStream(outputStream).use { zip ->
                 zip.setLevel(Deflater.NO_COMPRESSION)
                 uris!!.forEach { uri ->
-                    context.contentResolver.openInputStream(uri).use { inputStream ->
-                        inputStream.use {
-                            zip.putNextEntry(ZipEntry(context.getFileName(uri)))
-                            val size = inputStream!!.available().toLong()
-                            val bufferSize =
-                                minOf(size, availableMemory()).let {
-                                    if (it < Int.MAX_VALUE) return@let it.toInt()
-                                    else Int.MAX_VALUE
-                                }
-                            val buffer = ByteArray(bufferSize)
-                            var result: Int
-                            while (inputStream.read(buffer).also { result = it } >= 0) {
-                                zip.write(buffer, 0, result)
+                    val inputStream = try {
+                        context.contentResolver.openInputStream(uri)
+                    } catch (e: Exception) {
+                        MyLog.e("Skipping unreadable URI in zip: $uri", e)
+                        null
+                    } ?: return@forEach
+                    inputStream.use { stream ->
+                        zip.putNextEntry(ZipEntry(context.getFileName(uri)))
+                        val size = stream.available().toLong().coerceAtLeast(1024L)
+                        val bufferSize =
+                            minOf(size, availableMemory()).let {
+                                if (it < Int.MAX_VALUE) return@let it.toInt().coerceAtLeast(1024)
+                                else Int.MAX_VALUE
                             }
+                        val buffer = ByteArray(bufferSize)
+                        var result: Int
+                        while (stream.read(buffer).also { result = it } >= 0) {
+                            zip.write(buffer, 0, result)
                         }
                     }
                 }

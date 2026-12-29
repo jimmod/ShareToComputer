@@ -90,7 +90,7 @@ class WebServerMultipleFiles(private val context: Context, port: Int) : WebServe
         }
         return newFixedLengthResponse(
             Response.Status.OK,
-            "text/html",
+            "text/html; charset=utf-8",
             InputStreamNotifyWebServer(ByteArrayInputStream(content), this),
             -1
         )
@@ -122,7 +122,7 @@ class WebServerMultipleFiles(private val context: Context, port: Int) : WebServe
             InputStreamNotifyWebServer(fis!!, this),
             -1
         ).apply {
-            addHeader("Content-Disposition", "filename=\"${context.getFileName(uri)}\"")
+            addHeader("Content-Disposition", contentDisposition(context.getFileName(uri)))
         }
     }
 
@@ -172,7 +172,7 @@ class WebServerMultipleFiles(private val context: Context, port: Int) : WebServe
     private fun tableBody(index: Int, filename: String) = """
         <tr>
         <td>${index + 1}</td>
-        <td>$filename</td>
+        <td>${escapeHtml(filename)}</td>
         <td><a class="button float-right" href="/$index">${context.getString(R.string.download)}</a></td>
         </tr>
     """.trimIndent()

@@ -147,6 +147,21 @@ class WebServerMultipleFilesTest {
         Assert.assertTrue(content!!.isNotEmpty())
     }
 
+    @Test
+    fun display_main_page_with_unicode_filename() {
+        val unicodeUri = Uri.parse("file:///tmp/测试文件.txt")
+        webServer.setUris(listOf(unicodeUri))
+
+        val obj = URL(testUrl)
+        val con = obj.openConnection() as HttpURLConnection
+        con.requestMethod = "GET"
+        Assert.assertEquals(200, con.responseCode)
+        Assert.assertTrue(con.contentType?.contains("utf-8", ignoreCase = true) == true)
+        val html = BufferedInputStream(con.inputStream).use { String(it.readBytes(), Charsets.UTF_8) }
+        Assert.assertTrue(html.contains("<meta charset=\"utf-8\">"))
+        Assert.assertTrue(html.contains("测试文件.txt"))
+    }
+
     private fun httpGetFile(url: String): Pair<Int, File?> {
         val obj = URL(url)
         val con = obj.openConnection() as HttpURLConnection

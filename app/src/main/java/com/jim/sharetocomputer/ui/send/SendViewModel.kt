@@ -33,7 +33,6 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MediatorLiveData
 import androidx.lifecycle.MutableLiveData
-import com.google.gson.Gson
 import com.google.zxing.BarcodeFormat
 import com.jim.sharetocomputer.*
 import com.jim.sharetocomputer.coroutines.TestableDispatchers
@@ -107,6 +106,14 @@ class SendViewModel(context: Context, val wifiApi: WifiApi, val activityHelper: 
         }
     }
 
+    fun shareText(text: String) {
+        MyLog.i("Share Text")
+        if (text.isBlank()) return
+        if (!checkWifi()) return
+        updateWebServerUi()
+        startWebService(ShareRequest.ShareRequestText(text))
+    }
+
     fun isAbleToShare(): LiveData<Boolean> = isAbleToShareData
 
     private fun handleSelectFileResult(result: Instrumentation.ActivityResult) {
@@ -141,15 +148,10 @@ class SendViewModel(context: Context, val wifiApi: WifiApi, val activityHelper: 
 
     private fun generateQrCode(): Bitmap {
         val barcodeEncoder = BarcodeEncoder()
-        val barcodeContent = Gson().toJson(
-            QrCodeInfo(
-                Application.QR_CODE_VERSION,
-                context.getString(
-                    R.string.qrcode_url,
-                    wifiApi.getIp(),
-                    devicePort.value.toString()
-                )
-            )
+        val barcodeContent = context.getString(
+            R.string.qrcode_url,
+            wifiApi.getIp(),
+            devicePort.value.toString()
         )
         return barcodeEncoder.encodeBitmap(
             barcodeContent,

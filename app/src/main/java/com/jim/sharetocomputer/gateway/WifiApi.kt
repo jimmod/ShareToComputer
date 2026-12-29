@@ -19,32 +19,15 @@
 package com.jim.sharetocomputer.gateway
 
 import android.content.Context
-import android.net.wifi.WifiManager
 import com.jim.sharetocomputer.AllOpen
-import com.jim.sharetocomputer.logging.MyLog
-import java.util.Locale
+import com.jim.sharetocomputer.ext.getAvailableLocalIps
+import com.jim.sharetocomputer.ext.getIp
 
 @AllOpen
 class WifiApi(val context: Context) {
 
-    fun getIp(): String {
-        val wifiManager =
-            context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager?
-        if (wifiManager == null) {
-            MyLog.e("Failed to get phone IP address - WifiManager null")
-            return "0.0.0.0"
-        }
-        val ipAddress = wifiManager.connectionInfo.ipAddress
-        val ipAddressFormat = String.format(
-            Locale.US,
-            "%d.%d.%d.%d",
-            ipAddress and 0xff,
-            ipAddress shr 8 and 0xff,
-            ipAddress shr 16 and 0xff,
-            ipAddress shr 24 and 0xff
-        )
-        MyLog.i("IP address: $ipAddressFormat")
-        return ipAddressFormat
-    }
+    fun getIp(): String = context.getIp()
+
+    fun getAvailableIps(): List<Pair<String, String>> = getAvailableLocalIps()
 
 }

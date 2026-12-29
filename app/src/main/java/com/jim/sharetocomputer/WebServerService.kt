@@ -32,6 +32,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.MutableLiveData
 import com.jim.sharetocomputer.ext.getIp
+import com.jim.sharetocomputer.ext.isOnWifi
 import com.jim.sharetocomputer.logging.MyLog
 import com.jim.sharetocomputer.webserver.WebServer
 import com.jim.sharetocomputer.webserver.WebServerMultipleFiles
@@ -49,8 +50,8 @@ class WebServerService : Service() {
     private val wifiListener = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             val info = intent?.getParcelableExtra<NetworkInfo>(WifiManager.EXTRA_NETWORK_INFO)
-            if (info == null || !info.isConnected) {
-                MyLog.i("Stopping service because Wi-Fi disconnected")
+            if ((info == null || !info.isConnected) && !isOnWifi()) {
+                MyLog.i("Stopping service because network disconnected")
                 stopSelf()
             }
         }

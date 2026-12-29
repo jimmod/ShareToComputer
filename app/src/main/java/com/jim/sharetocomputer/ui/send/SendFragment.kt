@@ -18,10 +18,14 @@
 package com.jim.sharetocomputer.ui.send
 
 import android.os.Bundle
+import android.text.InputType
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.EditText
+import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
+import com.jim.sharetocomputer.R
 import com.jim.sharetocomputer.ShareRequest
 import com.jim.sharetocomputer.databinding.FragmentSendBinding
 import com.jim.sharetocomputer.logging.MyLog
@@ -42,7 +46,26 @@ class SendFragment : Fragment() {
         val binding = FragmentSendBinding.inflate(inflater, container, false)
         binding.lifecycleOwner = this
         binding.viewModel = sendViewModel
+        binding.shareText.setOnClickListener {
+            showShareTextDialog()
+        }
         return binding.root
+    }
+
+    private fun showShareTextDialog() {
+        val input = EditText(requireContext()).apply {
+            hint = getString(R.string.share_text_hint)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            minLines = 2
+        }
+        AlertDialog.Builder(requireContext())
+            .setTitle(R.string.share_text)
+            .setView(input)
+            .setPositiveButton(R.string.share) { _, _ ->
+                sendViewModel.shareText(input.text.toString())
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     override fun onDestroyView() {

@@ -114,9 +114,10 @@ class WebServerSingleFileTest {
         con.requestMethod = "GET"
         Assert.assertEquals(200, con.responseCode)
         Assert.assertEquals(SAMPLE_TEXT.toByteArray(Charsets.UTF_8).size, con.contentLength)
-        Assert.assertEquals(
-            "attachment; filename=\"${tempFile.name}\"",
-            con.getHeaderField("Content-Disposition")
+        val disposition = con.getHeaderField("Content-Disposition")
+        Assert.assertTrue(
+            "Expected attachment disposition, got: $disposition",
+            disposition != null && disposition.startsWith("attachment; filename=\"${tempFile.name}\"")
         )
     }
 

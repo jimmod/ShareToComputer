@@ -243,7 +243,7 @@ class WebServerReceive(val context: Context, port: Int) : WebServer(port) {
         }
         return newFixedLengthResponse(
             status,
-            "text/html",
+            "text/html; charset=utf-8",
             InputStreamNotifyWebServer(ByteArrayInputStream(content), this),
             -1
         )

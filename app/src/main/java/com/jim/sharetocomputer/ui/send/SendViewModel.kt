@@ -107,6 +107,14 @@ class SendViewModel(context: Context, val wifiApi: WifiApi, val activityHelper: 
         }
     }
 
+    fun shareText(text: String) {
+        MyLog.i("Share Text")
+        if (text.isBlank()) return
+        if (!checkWifi()) return
+        updateWebServerUi()
+        startWebService(ShareRequest.ShareRequestText(text))
+    }
+
     fun isAbleToShare(): LiveData<Boolean> = isAbleToShareData
 
     private fun handleSelectFileResult(result: Instrumentation.ActivityResult) {

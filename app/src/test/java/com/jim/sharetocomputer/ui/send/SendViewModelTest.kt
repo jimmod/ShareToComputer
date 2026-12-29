@@ -292,4 +292,30 @@ class SendViewModelTest {
             )
         }
     }
+
+    @Test
+    fun `shareText() - given non-blank text should start WebServerService`() {
+        val text = "https://example.com"
+
+        sendViewModel.shareText(text)
+
+        val expectedIntent =
+            WebServerService.createIntent(application, ShareRequest.ShareRequestText(text))
+        val serviceStarted = applicationShadow.peekNextStartedService()
+        assertThat(serviceStarted?.component, Matchers.equalTo(expectedIntent.component))
+        expectedIntent.extras!!.keySet().forEach {
+            assertThat(
+                serviceStarted!!.extras!!.getParcelable<ShareRequest>(it),
+                Matchers.equalTo(expectedIntent.extras?.getParcelable(it))
+            )
+        }
+    }
+
+    @Test
+    fun `shareText() - given blank text should not start WebServerService`() {
+        sendViewModel.shareText("   ")
+
+        val serviceStarted = applicationShadow.peekNextStartedService()
+        assertNull(serviceStarted)
+    }
 }

@@ -30,6 +30,9 @@
     <string name="info_download_completed">[&appname;] Download complete</string>
     <string name="share_image_video">Share Image/Video</string>
     <string name="share_file">Share File</string>
+    <string name="share_text">Share Text / Link</string>
+    <string name="share_text_hint">Enter text or URL to share</string>
+    <string name="share">Share</string>
     <string name="download_instruction_qr_code">Download with QR code</string>
     <string name="download_instruction_browser">Download from browser:</string>
     <string name="title_download_log_preference">Download log</string>

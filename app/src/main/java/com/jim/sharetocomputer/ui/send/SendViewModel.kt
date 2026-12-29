@@ -25,6 +25,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
 import android.net.Uri
+import android.os.Build
 import android.provider.MediaStore
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.graphics.drawable.toDrawable
@@ -85,11 +86,21 @@ class SendViewModel(context: Context, val wifiApi: WifiApi, val activityHelper: 
         MyLog.i("Select Media")
         if (!checkWifi()) return
         GlobalScope.launch(TestableDispatchers.Default) {
-            val intent =
-                Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI).apply {
+            val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                Intent(MediaStore.ACTION_PICK_IMAGES).apply {
+                    putExtra(
+                        MediaStore.EXTRA_PICK_IMAGES_MAX,
+                        MediaStore.getPickImagesMaxLimit()
+                    )
+                }
+            } else {
+                Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
                     type = "*/*"
+                    putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/*", "video/*"))
                     putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
                 }
+            }
             activityHelper.startActivityForResult(activity, intent)?.let { result ->
                 handleSelectFileResult(result)
             }
@@ -101,20 +112,20 @@ class SendViewModel(context: Context, val wifiApi: WifiApi, val activityHelper: 
     private fun handleSelectFileResult(result: Instrumentation.ActivityResult) {
         MyLog.i("*Result: ${result.resultCode}|${result.resultData?.extras?.keySet()}")
         if (result.resultCode == AppCompatActivity.RESULT_OK) {
+            val data = result.resultData ?: return
             updateWebServerUi()
-            result.resultData.data?.run {
-                startWebService(ShareRequest.ShareRequestSingleFile(this))
-            }
-            result.resultData.clipData?.run {
-                if (this.itemCount == 1) {
-                    startWebService(ShareRequest.ShareRequestSingleFile(this.getItemAt(0).uri))
-                } else {
-                    val uris = mutableListOf<Uri>()
-                    for (i in 0 until this.itemCount) {
-                        uris.add(this.getItemAt(i).uri)
-                    }
-                    startWebService(ShareRequest.ShareRequestMultipleFile(uris))
+            val clipData = data.clipData
+            val singleUri = data.data
+            if (clipData != null && clipData.itemCount > 1) {
+                val uris = mutableListOf<Uri>()
+                for (i in 0 until clipData.itemCount) {
+                    uris.add(clipData.getItemAt(i).uri)
                 }
+                startWebService(ShareRequest.ShareRequestMultipleFile(uris))
+            } else if (clipData != null && clipData.itemCount == 1) {
+                startWebService(ShareRequest.ShareRequestSingleFile(clipData.getItemAt(0).uri))
+            } else if (singleUri != null) {
+                startWebService(ShareRequest.ShareRequestSingleFile(singleUri))
             }
         }
     }

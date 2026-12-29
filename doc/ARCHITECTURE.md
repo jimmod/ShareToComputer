@@ -39,7 +39,7 @@ flowchart TD
     end
 
     subgraph Gateways["System Gateways & Utilities"]
-        AH[ActivityHelper + FragmentHelper]
+        AH[ActivityHelper / ActivityResultRegistry]
         WA[WifiApi]
         EXT[ContextExt]
         LOG[MyLog / XLog]
@@ -96,7 +96,7 @@ All source code lives under `app/src/main/java/com/jim/sharetocomputer/`:
 | `ui/send/` | `SendFragment`, `SendViewModel`. |
 | `ui/receive/` | `ReceiveFragment`, `ReceiveViewModel`, `ReceiveNavigation`. |
 | `ui/setting/` | `SettingFragment`, `SettingNavigation`, `AboutFragment`. |
-| `gateway/` | `ActivityHelper` (bridges `startActivityForResult` / ZXing scan into coroutines via a headless `FragmentHelper`), `WifiApi`. |
+| `gateway/` | `ActivityHelper` (bridges `ActivityResultRegistry` / ZXing scan into suspending coroutines), `WifiApi`. |
 | `coroutines/` | `TestableDispatchers` abstraction over `Dispatchers.Main/Default/IO/Unconfined` for deterministic unit tests. |
 | `ext/` | `ContextExt.kt` extension functions (`getIp`, `isOnWifi`, `getFileName`, `getAppVersionName`, `getAppVersionCode`, `convertDpToPx`). |
 | `logging/` | `MyLog` (XLog wrapper writing to Logcat + `filesDir/log/mylog.log`), `KoinLogger`, `MyUncaughtExceptionHandler`. |
@@ -177,3 +177,10 @@ Classes marked with `@AllOpen` are opened at compile time via the Kotlin `allope
 - **Instrumentation Tests (`app/src/androidTest`)**: Espresso UI tests for `SendFragment`, `ReceiveFragment`, `SettingFragment`, `DownloadService`, and Fastlane Screengrab screenshot automation.
 - **Shared Test Code (`app/src/sharedTest`)**: Common helpers (`Helper.kt`) and `DirectDispatcher.kt` for synchronous coroutine execution in tests.
 - **Code Coverage**: JaCoCo (`jacocoTestReport` task).
+
+---
+
+## 6. Build & Toolchain
+- **Build System**: Gradle `8.11.1`, Android Gradle Plugin `8.9.1`, Kotlin `2.0.21`, JVM Target `17`.
+- **Android SDK**: `minSdk 23`, `compileSdk 36`, `targetSdk 36`.
+- **Core Libraries**: AndroidX (`appcompat`, `core-ktx`, `constraintlayout`, `navigation`, `preference-ktx`), Material Components, Kotlin Coroutines `1.10.2`, Koin `4.0.0`, NanoHTTPD `2.3.1`, Gson `2.13.1`, ZXing Android Embedded `4.3.0`, XLog `1.11.0`.

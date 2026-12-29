@@ -1,0 +1,7 @@
+v2.0.1:
+- Modernize Android SDK (targetSdk 36) and dependencies
+- Fix "Share Image/Video" picker on Android 13+
+- Fix receiving files from computer on Android 10+ (Scoped Storage / MediaStore)
+- Show app favicon in browser web UI
+- Add Dutch and Brazilian Portuguese translations, update Polish translation
+- Fix About screen displaying outdated app version

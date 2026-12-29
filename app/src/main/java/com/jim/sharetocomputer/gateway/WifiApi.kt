@@ -22,6 +22,7 @@ import android.content.Context
 import android.net.wifi.WifiManager
 import com.jim.sharetocomputer.AllOpen
 import com.jim.sharetocomputer.logging.MyLog
+import java.util.Locale
 
 @AllOpen
 class WifiApi(val context: Context) {
@@ -35,6 +36,7 @@ class WifiApi(val context: Context) {
         }
         val ipAddress = wifiManager.connectionInfo.ipAddress
         val ipAddressFormat = String.format(
+            Locale.US,
             "%d.%d.%d.%d",
             ipAddress and 0xff,
             ipAddress shr 8 and 0xff,

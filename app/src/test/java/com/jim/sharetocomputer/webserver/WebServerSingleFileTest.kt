@@ -38,8 +38,12 @@ import java.net.URL
 class WebServerSingleFileTest {
 
     private val webServer by lazy {
-        WebServerSingleFile(application, TEST_PORT)
+        WebServerSingleFile(application, 0)
     }
+    private val testUrl: String
+        get() = "http://localhost:${webServer.listeningPort}"
+    private val testUrlInfo: String
+        get() = "$testUrl/info"
     private val application by lazy {
         ApplicationProvider.getApplicationContext<Application>()
     }
@@ -66,7 +70,7 @@ class WebServerSingleFileTest {
 
     @Test
     fun default_content() {
-        val (code, _) = httpGet(TEST_URL)
+        val (code, _) = httpGet(testUrl)
         Assert.assertEquals(404, code)
     }
 
@@ -74,7 +78,7 @@ class WebServerSingleFileTest {
     fun check_response_body() {
         webServer.setUri(uri)
 
-        val (code, content) = httpGet(TEST_URL)
+        val (code, content) = httpGet(testUrl)
 
         Assert.assertEquals(200, code)
         Assert.assertNotNull(content)
@@ -85,7 +89,7 @@ class WebServerSingleFileTest {
     fun get_content_info() {
         webServer.setUri(uri)
 
-        val (code, content) = httpGet(TEST_URL_INFO)
+        val (code, content) = httpGet(testUrlInfo)
         Assert.assertEquals(200, code)
         val shareInfo = Gson().fromJson(String(content!!), ShareInfo::class.java)
         Assert.assertEquals(1, shareInfo.total)
@@ -109,15 +113,9 @@ class WebServerSingleFileTest {
     }
 
     companion object {
-        private const val TEST_PORT = 8080
-        private const val TEST_URL = "http://localhost:$TEST_PORT"
-        private const val TEST_URL_INFO = "$TEST_URL/info"
-
         private const val SAMPLE_TEXT = "Hello World"
 
         private val uri = Uri.parse(MediaStore.Images.Media.EXTERNAL_CONTENT_URI.toString() + "/21")
-
-
     }
 }
 

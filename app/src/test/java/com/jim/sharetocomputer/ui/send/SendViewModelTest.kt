@@ -31,8 +31,9 @@ import com.jim.sharetocomputer.ShareRequest
 import com.jim.sharetocomputer.WebServerService
 import com.jim.sharetocomputer.gateway.ActivityHelper
 import com.jim.sharetocomputer.gateway.WifiApi
-import com.nhaarman.mockitokotlin2.any
-import com.nhaarman.mockitokotlin2.whenever
+import kotlinx.coroutines.runBlocking
+import org.mockito.kotlin.any
+import org.mockito.kotlin.whenever
 import org.hamcrest.Matchers
 import org.junit.Assert.*
 import org.junit.Before
@@ -77,7 +78,7 @@ class SendViewModelTest {
             AppCompatActivity.RESULT_CANCELED,
             intentResult
         )
-        whenever(activityHelper.startActivityForResult(any(), any())).thenReturn(activityResult)
+        runBlocking { whenever(activityHelper.startActivityForResult(any(), any())).thenReturn(activityResult) }
 
         sendViewModel.activity = activity
         sendViewModel.selectFile()
@@ -98,7 +99,7 @@ class SendViewModelTest {
             AppCompatActivity.RESULT_OK,
             intentResult
         )
-        whenever(activityHelper.startActivityForResult(any(), any())).thenReturn(activityResult)
+        runBlocking { whenever(activityHelper.startActivityForResult(any(), any())).thenReturn(activityResult) }
 
         sendViewModel.activity = activity
         sendViewModel.selectFile()
@@ -127,7 +128,7 @@ class SendViewModelTest {
             AppCompatActivity.RESULT_OK,
             intentResult
         )
-        whenever(activityHelper.startActivityForResult(any(), any())).thenReturn(activityResult)
+        runBlocking { whenever(activityHelper.startActivityForResult(any(), any())).thenReturn(activityResult) }
 
         sendViewModel.activity = activity
         sendViewModel.selectFile()
@@ -159,7 +160,7 @@ class SendViewModelTest {
             AppCompatActivity.RESULT_OK,
             intentResult
         )
-        whenever(activityHelper.startActivityForResult(any(), any())).thenReturn(activityResult)
+        runBlocking { whenever(activityHelper.startActivityForResult(any(), any())).thenReturn(activityResult) }
 
         sendViewModel.activity = activity
         sendViewModel.selectFile()
@@ -189,7 +190,7 @@ class SendViewModelTest {
             AppCompatActivity.RESULT_CANCELED,
             intentResult
         )
-        whenever(activityHelper.startActivityForResult(any(), any())).thenReturn(activityResult)
+        runBlocking { whenever(activityHelper.startActivityForResult(any(), any())).thenReturn(activityResult) }
 
         sendViewModel.activity = activity
         sendViewModel.selectMedia()
@@ -211,7 +212,7 @@ class SendViewModelTest {
             AppCompatActivity.RESULT_OK,
             intentResult
         )
-        whenever(activityHelper.startActivityForResult(any(), any())).thenReturn(activityResult)
+        runBlocking { whenever(activityHelper.startActivityForResult(any(), any())).thenReturn(activityResult) }
 
         sendViewModel.activity = activity
         sendViewModel.selectMedia()
@@ -240,7 +241,7 @@ class SendViewModelTest {
             AppCompatActivity.RESULT_OK,
             intentResult
         )
-        whenever(activityHelper.startActivityForResult(any(), any())).thenReturn(activityResult)
+        runBlocking { whenever(activityHelper.startActivityForResult(any(), any())).thenReturn(activityResult) }
 
         sendViewModel.activity = activity
         sendViewModel.selectMedia()
@@ -272,7 +273,7 @@ class SendViewModelTest {
             AppCompatActivity.RESULT_OK,
             intentResult
         )
-        whenever(activityHelper.startActivityForResult(any(), any())).thenReturn(activityResult)
+        runBlocking { whenever(activityHelper.startActivityForResult(any(), any())).thenReturn(activityResult) }
 
         sendViewModel.activity = activity
         sendViewModel.selectMedia()

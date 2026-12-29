@@ -184,7 +184,7 @@ class MainActivityTest {
             clipData = ClipData("", emptyArray(), item)
         }
         val result = Instrumentation.ActivityResult(AppCompatActivity.RESULT_OK, resultIntent)
-        Intents.intending(IntentMatchers.hasAction(Intent.ACTION_PICK)).respondWith(result)
+        Intents.intending(IntentMatchers.hasAction(Intent.ACTION_OPEN_DOCUMENT)).respondWith(result)
     }
 
     private fun setupDummyForActionPick_multipleMedia() {
@@ -195,7 +195,7 @@ class MainActivityTest {
             }
         }
         val result = Instrumentation.ActivityResult(AppCompatActivity.RESULT_OK, resultIntent)
-        Intents.intending(IntentMatchers.hasAction(Intent.ACTION_PICK)).respondWith(result)
+        Intents.intending(IntentMatchers.hasAction(Intent.ACTION_OPEN_DOCUMENT)).respondWith(result)
     }
 
     private fun launchActivity(intent: Intent? = null) {

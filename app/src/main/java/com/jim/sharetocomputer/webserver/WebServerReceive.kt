@@ -22,6 +22,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.TaskStackBuilder
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -29,6 +30,8 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment.DIRECTORY_DOWNLOADS
 import android.os.Environment.getExternalStoragePublicDirectory
+import android.provider.MediaStore
+import android.webkit.MimeTypeMap
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.FileProvider
@@ -38,7 +41,12 @@ import com.jim.sharetocomputer.ext.getAppName
 import com.jim.sharetocomputer.logging.MyLog
 import fi.iki.elonen.NanoHTTPD.Response.IStatus
 import fi.iki.elonen.NanoHTTPD.Response.Status
-import java.io.*
+import java.io.ByteArrayInputStream
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.io.IOException
+import java.util.Locale
 
 class WebServerReceive(val context: Context, port: Int) : WebServer(port) {
 
@@ -51,23 +59,35 @@ class WebServerReceive(val context: Context, port: Int) : WebServer(port) {
                 "text/html",
                 "HTTP POST ONLY"
             )
-            val params = session.parameters
             val files = HashMap<String, String>()
-            session.parseBody(files)
+            try {
+                session.parseBody(files)
+            } catch (e: Exception) {
+                MyLog.e("Error parsing upload body", e)
+                return newFixedLengthResponse(
+                    Status.INTERNAL_ERROR,
+                    "text/html",
+                    "Upload failed"
+                )
+            }
 
-            val filename = params["fileToUpload"]
+            val rawFilename = session.parameters["fileToUpload"]?.firstOrNull()
             val tmpFilePath = files["fileToUpload"]
-            if (null == filename || null == tmpFilePath) {
+            if (rawFilename.isNullOrBlank() || tmpFilePath.isNullOrBlank()) {
                 return newFixedLengthResponse(
                     Status.BAD_REQUEST,
                     "text/html",
                     "No file uploaded"
                 )
             }
-            //TODO check Android 10 compatibility (getExternalStoragePublicDirectory is deprecated)
-            @Suppress("DEPRECATION") val dst =
-                File(getExternalStoragePublicDirectory(DIRECTORY_DOWNLOADS), filename[0])
-            if (dst.exists()) {
+
+            val safeFilename = File(rawFilename).name
+            val src = File(tmpFilePath)
+            val mimeType = resolveMimeType(safeFilename)
+
+            val fileUri = try {
+                saveUploadedFile(src, safeFilename, mimeType)
+            } catch (e: FileExistsException) {
                 return generateHtmlFileResponse(
                     "web/upload_failed_file_exist.html",
                     Status.BAD_REQUEST
@@ -83,24 +103,16 @@ class WebServerReceive(val context: Context, port: Int) : WebServer(port) {
                         )
                         .toByteArray()
                 }
+            } catch (e: IOException) {
+                MyLog.e("Error saving uploaded file: $safeFilename", e)
+                return newFixedLengthResponse(
+                    Status.INTERNAL_ERROR,
+                    "text/html",
+                    "Failed to save file"
+                )
             }
-            val src = File(tmpFilePath)
-            try {
-                val ins = FileInputStream(src)
-                val out = FileOutputStream(dst)
-                val buf = ByteArray(65536)
-                var len: Int
-                while (ins.read(buf).also { len = it } >= 0) {
-                    out.write(buf, 0, len)
-                }
-                ins.close()
-                out.close()
-            } catch (ioe: IOException) {
-            }
-            val fileUri = FileProvider.getUriForFile(
-                context, "com.jim.sharetocomputer.provider", File(dst.absolutePath)
-            )
-            createSuccessNotification(fileUri)
+
+            createSuccessNotification(fileUri, mimeType)
             return generateHtmlFileResponse("web/upload_success.html", Status.OK) {
                 it.replace("[[title]]", context.getAppName())
                     .replace(
@@ -117,12 +129,64 @@ class WebServerReceive(val context: Context, port: Int) : WebServer(port) {
             return generateHtmlFileResponse("web/receive.html", Status.OK) {
                 it.replace("[[title]]", context.getAppName()).toByteArray()
             }
-
         }
         return super.serve(session)
     }
 
-    private fun createSuccessNotification(uri: Uri) {
+    private fun saveUploadedFile(src: File, filename: String, mimeType: String): Uri {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val resolver = context.contentResolver
+            val values = ContentValues().apply {
+                put(MediaStore.Downloads.DISPLAY_NAME, filename)
+                put(MediaStore.Downloads.MIME_TYPE, mimeType)
+                put(MediaStore.Downloads.RELATIVE_PATH, DIRECTORY_DOWNLOADS)
+                put(MediaStore.Downloads.IS_PENDING, 1)
+            }
+            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                ?: throw IOException("Failed to create MediaStore entry for $filename")
+            try {
+                resolver.openOutputStream(uri)?.use { out ->
+                    FileInputStream(src).use { ins ->
+                        ins.copyTo(out, bufferSize = 65536)
+                    }
+                } ?: throw IOException("Failed to open output stream for $uri")
+                values.clear()
+                values.put(MediaStore.Downloads.IS_PENDING, 0)
+                resolver.update(uri, values, null, null)
+            } catch (e: IOException) {
+                resolver.delete(uri, null, null)
+                throw e
+            }
+            MyLog.i("Saved uploaded file via MediaStore: $uri")
+            uri
+        } else {
+            @Suppress("DEPRECATION")
+            val dst = File(getExternalStoragePublicDirectory(DIRECTORY_DOWNLOADS), filename)
+            if (dst.exists()) {
+                throw FileExistsException()
+            }
+            FileInputStream(src).use { ins ->
+                FileOutputStream(dst).use { out ->
+                    ins.copyTo(out, bufferSize = 65536)
+                }
+            }
+            MyLog.i("Saved uploaded file: ${dst.absolutePath}")
+            FileProvider.getUriForFile(
+                context,
+                "com.jim.sharetocomputer.provider",
+                File(dst.absolutePath)
+            )
+        }
+    }
+
+    private fun resolveMimeType(filename: String): String {
+        val ext = filename.substringAfterLast('.', "").lowercase(Locale.US)
+        if (ext.isEmpty()) return "application/octet-stream"
+        return MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext)
+            ?: "application/octet-stream"
+    }
+
+    private fun createSuccessNotification(uri: Uri, mimeType: String) {
         val notificationManager: NotificationManagerCompat = NotificationManagerCompat.from(context)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val name = context.getString(R.string.channel_name)
@@ -134,7 +198,8 @@ class WebServerReceive(val context: Context, port: Int) : WebServer(port) {
             // Register the channel with the system
             notificationManager.createNotificationChannel(channel)
         }
-        val openFileIntent = Intent(Intent.ACTION_VIEW, uri).apply {
+        val openFileIntent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, mimeType)
             flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
         }
         context.packageManager.queryIntentActivities(
@@ -149,7 +214,7 @@ class WebServerReceive(val context: Context, port: Int) : WebServer(port) {
         }
         val openFilePendingIntent = TaskStackBuilder.create(context).run {
             addNextIntentWithParentStack(openFileIntent)
-            getPendingIntent(0, PendingIntent.FLAG_UPDATE_CURRENT)
+            getPendingIntent(0, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         }
         val builder = NotificationCompat.Builder(context, Application.CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
@@ -158,7 +223,11 @@ class WebServerReceive(val context: Context, port: Int) : WebServer(port) {
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(openFilePendingIntent)
-        notificationManager.notify(NOTIFICATION_ID, builder.build())
+        try {
+            notificationManager.notify(NOTIFICATION_ID, builder.build())
+        } catch (e: SecurityException) {
+            MyLog.w("Missing notification permission", e)
+        }
     }
 
     private fun generateHtmlFileResponse(
@@ -177,6 +246,8 @@ class WebServerReceive(val context: Context, port: Int) : WebServer(port) {
             -1
         )
     }
+
+    private class FileExistsException : IOException()
 
     companion object {
         private const val NOTIFICATION_ID = 5001

@@ -1,38 +1,38 @@
 apply plugin: 'com.android.application'
 apply plugin: 'kotlin-android'
-apply plugin: 'kotlin-android-extensions'
+apply plugin: 'kotlin-parcelize'
 apply plugin: 'kotlin-kapt'
 apply plugin: 'androidx.navigation.safeargs.kotlin'
 apply plugin: 'jacoco'
-apply plugin: "kotlin-allopen"
+apply plugin: 'kotlin-allopen'
 
 android {
-    compileSdkVersion 29
+    namespace 'com.jim.sharetocomputer'
+    compileSdk 36
+
     defaultConfig {
         applicationId "com.jim.sharetocomputer"
-        minSdkVersion 23
-        targetSdkVersion 29
+        minSdk 23
+        targetSdk 36
         versionCode 2000
         versionName "2.0.0"
         testInstrumentationRunner "com.jim.sharetocomputer.TestRunner"
     }
 
-    dataBinding {
-        enabled = true
+    buildFeatures {
+        dataBinding true
+        buildConfig true
     }
 
     buildTypes {
         release {
             minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
         debug {
-            testCoverageEnabled true
+            enableUnitTestCoverage true
+            enableAndroidTestCoverage true
         }
-    }
-
-    androidExtensions {
-        experimental = true
     }
 
     testOptions {
@@ -43,11 +43,11 @@ android {
         }
     }
 
-    lintOptions {
-        textOutput("stdout")
+    lint {
+        textReport true
         warningsAsErrors true
         abortOnError true
-        disable 'MissingTranslation', 'GoogleAppIndexingWarning'
+        disable 'MissingTranslation', 'GoogleAppIndexingWarning', 'GradleDependency'
     }
 
     sourceSets {
@@ -61,13 +61,13 @@ android {
     }
 
     kotlinOptions {
-        jvmTarget = '1.8'
+        jvmTarget = '17'
     }
 
     compileOptions {
         encoding = 'UTF-8'
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
     }
 
     useLibrary 'android.test.runner'
@@ -79,77 +79,78 @@ allOpen {
     annotation "com.jim.sharetocomputer.AllOpen"
 }
 
-configurations.all {
-    resolutionStrategy.force "androidx.test:core:$testExtCore"
-}
-
 dependencies {
-// Kotlin
-    implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk8:$kotlinVersion"
+    // Kotlin
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-core:$kotlinCoroutinesVersion"
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:$kotlinCoroutinesVersion"
-    implementation "org.koin:koin-android:$koinVersion"
-    implementation "org.koin:koin-android-viewmodel:$koinVersion"
+    implementation "io.insert-koin:koin-android:$koinVersion"
 
-// Support
-    implementation 'androidx.appcompat:appcompat:1.1.0'
-    implementation 'androidx.constraintlayout:constraintlayout:1.1.3'
-    implementation 'androidx.core:core-ktx:1.2.0-beta01'
+    // AndroidX & Material
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.constraintlayout:constraintlayout:2.2.1'
+    implementation 'androidx.core:core-ktx:1.16.0'
     implementation "androidx.navigation:navigation-fragment-ktx:$navigationVersion"
     implementation "androidx.navigation:navigation-ui-ktx:$navigationVersion"
-    implementation 'androidx.preference:preference:1.1.0'
+    implementation 'androidx.preference:preference-ktx:1.2.1'
+    implementation 'com.google.android.material:material:1.12.0'
 
-// Other
+    // Other
     implementation 'org.nanohttpd:nanohttpd:2.3.1'
-    implementation 'com.google.code.gson:gson:2.8.5'
-    implementation 'com.journeyapps:zxing-android-embedded:3.6.0'
-    implementation 'com.elvishew:xlog:1.6.1'
+    implementation 'com.google.code.gson:gson:2.13.1'
+    implementation('com.journeyapps:zxing-android-embedded:4.3.0') { transitive = false }
+    implementation 'com.google.zxing:core:3.5.3'
+    implementation 'com.elvishew:xlog:1.11.0'
 
-// Flavor
-    debugImplementation 'androidx.fragment:fragment-testing:1.1.0'
+    // Debug
+    debugImplementation 'androidx.fragment:fragment-testing:1.8.6'
 
-// Testing
-    testImplementation 'junit:junit:4.12'
-    //noinspection GradleDependency
-    testImplementation "androidx.test:core:$testExtCore"
-    testImplementation 'androidx.test.ext:junit:1.1.1'
-    testImplementation 'org.robolectric:robolectric:4.3'
-    testImplementation "org.koin:koin-test:$koinVersion"
+    // Testing
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation "androidx.test:core:$testCoreVersion"
+    testImplementation "androidx.test:rules:$testCoreVersion"
+    testImplementation 'androidx.test.ext:junit:1.2.1'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
+    testImplementation "io.insert-koin:koin-test:$koinVersion"
     testImplementation "androidx.test.espresso:espresso-intents:$espressoVersion"
     testImplementation "org.jetbrains.kotlinx:kotlinx-coroutines-test:$kotlinCoroutinesVersion"
-    testImplementation 'org.mockito:mockito-core:3.0.0'
-    testImplementation 'com.nhaarman.mockitokotlin2:mockito-kotlin:2.1.0'
+    testImplementation "org.mockito:mockito-core:$mockitoVersion"
+    testImplementation 'org.mockito.kotlin:mockito-kotlin:5.4.0'
+
     androidTestImplementation "androidx.test.espresso:espresso-core:$espressoVersion"
     androidTestImplementation "androidx.test.espresso:espresso-intents:$espressoVersion"
     androidTestImplementation "androidx.test.espresso:espresso-contrib:$espressoVersion"
-    androidTestImplementation 'tools.fastlane:screengrab:1.1.0'
-    androidTestImplementation "androidx.test:runner:$testExtCore"
-    androidTestImplementation 'org.mockito:mockito-android:3.0.0'
-    androidTestImplementation("org.koin:koin-test:$koinVersion") { exclude group: 'org.mockito' }
+    androidTestImplementation 'tools.fastlane:screengrab:2.1.1'
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation "androidx.test:rules:$testCoreVersion"
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+    androidTestImplementation "org.mockito:mockito-android:$mockitoVersion"
+    androidTestImplementation("io.insert-koin:koin-test:$koinVersion") { exclude group: 'org.mockito' }
 }
 
 jacoco {
     toolVersion = jacocoVersion
 }
 
-tasks.withType(Test) {
+tasks.withType(Test).configureEach {
     jacoco.includeNoLocationClasses = true
+    jacoco.excludes = ['jdk.internal.*']
 }
 
-task jacocoTestReport(type: JacocoReport, dependsOn: ['testDebugUnitTest', 'createDebugCoverageReport']) {
+tasks.register('jacocoTestReport', JacocoReport) {
+    dependsOn 'testDebugUnitTest', 'createDebugCoverageReport'
 
     reports {
-        xml.enabled = true
-        html.enabled = true
+        xml.required = true
+        html.required = true
     }
 
     def fileFilter = ['**/R.class', '**/R$*.class', '**/BuildConfig.*', '**/Manifest*.*', '**/*Test*.*', 'android/**/*.*']
-    def debugTree = fileTree(dir: "$project.buildDir/tmp/kotlin-classes/debug", excludes: fileFilter)
+    def debugTree = fileTree(dir: "${layout.buildDirectory.get().asFile}/tmp/kotlin-classes/debug", excludes: fileFilter)
     def mainSrc = "$project.projectDir/src/main/java"
 
     sourceDirectories.setFrom files([mainSrc])
     classDirectories.setFrom files([debugTree])
-    executionData.setFrom fileTree(dir: project.buildDir, includes: [
+    executionData.setFrom fileTree(dir: layout.buildDirectory.get().asFile, includes: [
             'jacoco/*.exec', 'outputs/code_coverage/debugAndroidTest/connected/*coverage.ec'
     ])
 }

@@ -22,11 +22,13 @@ import org.koin.core.logger.MESSAGE
 
 class KoinLogger : Logger() {
 
-    override fun log(level: Level, msg: MESSAGE) {
+    override fun display(level: Level, msg: MESSAGE) {
         when (level) {
             Level.DEBUG -> MyLog.d(msg)
             Level.INFO -> MyLog.i(msg)
+            Level.WARNING -> MyLog.w(msg)
             Level.ERROR -> MyLog.e(msg)
+            Level.NONE -> Unit
         }
     }
 

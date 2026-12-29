@@ -28,6 +28,8 @@ import android.os.IBinder
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import com.google.gson.Gson
 import com.jim.sharetocomputer.coroutines.TestableDispatchers
 import com.jim.sharetocomputer.logging.MyLog
@@ -72,7 +74,12 @@ class DownloadService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        registerReceiver(onComplete, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE))
+        ContextCompat.registerReceiver(
+            this,
+            onComplete,
+            IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
+            ContextCompat.RECEIVER_EXPORTED
+        )
     }
 
     override fun onDestroy() {
@@ -95,7 +102,7 @@ class DownloadService : Service() {
         val stopIntent = ActionActivity.stopDownloadIntent(this)
         val stopPendingIntent = TaskStackBuilder.create(this).run {
             addNextIntentWithParentStack(stopIntent)
-            getPendingIntent(0, PendingIntent.FLAG_UPDATE_CURRENT)
+            getPendingIntent(0, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         }
         return NotificationCompat.Builder(this, Application.CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
@@ -146,7 +153,7 @@ class DownloadService : Service() {
         shareInfo: ShareInfo
     ): List<DownloadManager.Request> {
         return shareInfo.files.mapIndexed { index, fileInfo ->
-            val uri = Uri.parse("$url/$index")
+            val uri = "$url/$index".toUri()
             return@mapIndexed DownloadManager.Request(uri).apply {
                 this.setTitle(fileInfo.filename)
                 this.setDescription(getString(R.string.downloading))

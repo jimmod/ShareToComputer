@@ -18,6 +18,7 @@
 
 package com.jim.sharetocomputer.ui.receive
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.widget.Toast
 import androidx.annotation.StringRes
@@ -34,7 +35,7 @@ import kotlinx.coroutines.launch
 
 @AllOpen
 class ReceiveViewModel(
-    val context: Context,
+    @field:SuppressLint("StaticFieldLeak") val context: Context,
     val wifiApi: WifiApi,
     val navigation: ReceiveNavigation
 ) : ViewModel() {

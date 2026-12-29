@@ -21,8 +21,10 @@ package com.jim.sharetocomputer.fastlane
 import android.content.Context
 import tools.fastlane.screengrab.FileWritingScreenshotCallback
 import java.io.File
+import java.util.Locale
 
-class MyFileWritingScreenshotCallback(context: Context) : FileWritingScreenshotCallback(context) {
+class MyFileWritingScreenshotCallback(context: Context) :
+    FileWritingScreenshotCallback(context, Locale.getDefault().toString()) {
 
     override fun getScreenshotFile(screenshotDirectory: File, screenshotName: String): File {
         val screenshotFileName = "$screenshotName.png"

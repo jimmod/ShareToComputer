@@ -34,10 +34,14 @@ import java.net.URL
 class WebServerTextTest {
 
     private lateinit var webServer: WebServerText
+    private val testUrl: String
+        get() = "http://localhost:${webServer.listeningPort}"
+    private val testUrlInfo: String
+        get() = "$testUrl/info"
 
     @Before
     fun setup() {
-        webServer = WebServerText(TEST_PORT)
+        webServer = WebServerText(0)
         webServer.start()
     }
 
@@ -48,7 +52,7 @@ class WebServerTextTest {
 
     @Test
     fun default_body() {
-        val (code, _) = httpGet(TEST_URL)
+        val (code, _) = httpGet(testUrl)
 
         Assert.assertEquals(404, code)
     }
@@ -57,7 +61,7 @@ class WebServerTextTest {
     fun check_response_body() {
         webServer.setText(SAMPLE_TEXT)
 
-        val (code, body) = httpGet(TEST_URL)
+        val (code, body) = httpGet(testUrl)
 
         Assert.assertEquals(200, code)
         Assert.assertEquals(SAMPLE_TEXT, body)
@@ -67,7 +71,7 @@ class WebServerTextTest {
     fun get_content_info() {
         webServer.setText(SAMPLE_TEXT)
 
-        val (code, content) = httpGet(TEST_URL_INFO)
+        val (code, content) = httpGet(testUrlInfo)
         Assert.assertEquals(200, code)
         val shareInfo = Gson().fromJson(content, ShareInfo::class.java)
         Assert.assertEquals(1, shareInfo.total)
@@ -94,12 +98,7 @@ class WebServerTextTest {
     }
 
     companion object {
-        private const val TEST_PORT = 8080
-        private const val TEST_URL = "http://localhost:$TEST_PORT"
-        private const val TEST_URL_INFO = "$TEST_URL/info"
-
         private const val SAMPLE_TEXT = "Hello World"
-
     }
 
 }

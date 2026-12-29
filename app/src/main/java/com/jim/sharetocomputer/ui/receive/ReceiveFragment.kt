@@ -25,7 +25,7 @@ import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import com.jim.sharetocomputer.databinding.FragmentReceiveBinding
 import com.jim.sharetocomputer.logging.MyLog
-import org.koin.android.viewmodel.ext.android.viewModel
+import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.core.parameter.parametersOf
 
 class ReceiveFragment : Fragment() {

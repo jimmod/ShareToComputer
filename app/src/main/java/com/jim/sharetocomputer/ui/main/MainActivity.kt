@@ -26,7 +26,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.databinding.DataBindingUtil
 import androidx.navigation.NavController
-import androidx.navigation.Navigation
+import androidx.navigation.fragment.NavHostFragment
 import com.jim.sharetocomputer.R
 import com.jim.sharetocomputer.ShareRequest
 import com.jim.sharetocomputer.databinding.ActivityMainBinding
@@ -50,7 +50,9 @@ class MainActivity : AppCompatActivity() {
         } else {
             Bundle()
         }
-        navController = Navigation.findNavController(this, R.id.main_nav_fragment)
+        val navHostFragment =
+            supportFragmentManager.findFragmentById(R.id.main_nav_fragment) as NavHostFragment
+        navController = navHostFragment.navController
         navController.setGraph(R.navigation.nav_main, bundle)
 
         if (checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED

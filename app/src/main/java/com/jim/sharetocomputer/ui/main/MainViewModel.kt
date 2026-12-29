@@ -18,6 +18,7 @@
 
 package com.jim.sharetocomputer.ui.main
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Build
 import android.widget.Toast
@@ -34,7 +35,7 @@ import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 
 @AllOpen
-class MainViewModel(val context: Context) : ViewModel() {
+class MainViewModel(@field:SuppressLint("StaticFieldLeak") val context: Context) : ViewModel() {
 
     fun setRequest(request: ShareRequest?) {
         if (request != null) {

@@ -22,6 +22,7 @@ import android.net.Uri
 import com.jim.sharetocomputer.FileInfo
 import com.jim.sharetocomputer.Message
 import com.jim.sharetocomputer.ext.getFileName
+import com.jim.sharetocomputer.ext.getFileSize
 import com.jim.sharetocomputer.logging.MyLog
 
 class WebServerSingleFile(private val context: Context, port: Int) : WebServer(port) {
@@ -48,14 +49,15 @@ class WebServerSingleFile(private val context: Context, port: Int) : WebServer(p
             return faviconResponse(context)
         } else {
             val fis = context.contentResolver.openInputStream(uri!!)
-            MyLog.d("*Response:$uri")
+            val fileSize = context.getFileSize(uri!!)
+            MyLog.d("*Response:$uri (size=$fileSize)")
             return newFixedLengthResponse(
                 Response.Status.OK,
                 null,
                 InputStreamNotifyWebServer(fis!!, this),
-                -1
+                fileSize
             ).apply {
-                addHeader("Content-Disposition", "filename=\"${context.getFileName(uri!!)}\"")
+                addHeader("Content-Disposition", "attachment; filename=\"${context.getFileName(uri!!)}\"")
             }
         }
     }

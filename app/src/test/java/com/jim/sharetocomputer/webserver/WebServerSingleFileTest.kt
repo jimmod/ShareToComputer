@@ -97,6 +97,29 @@ class WebServerSingleFileTest {
         Assert.assertEquals("21", shareInfo.files[0].filename)
     }
 
+    @Test
+    fun response_includes_content_length_and_attachment_disposition() {
+        val tempFile = java.io.File.createTempFile("sample", ".txt").apply {
+            writeText(SAMPLE_TEXT)
+            deleteOnExit()
+        }
+        val fileUri = Uri.fromFile(tempFile)
+        shadowContentResolver.registerInputStream(
+            fileUri,
+            ByteArrayInputStream(SAMPLE_TEXT.toByteArray(Charsets.UTF_8))
+        )
+        webServer.setUri(fileUri)
+
+        val con = URL(testUrl).openConnection() as HttpURLConnection
+        con.requestMethod = "GET"
+        Assert.assertEquals(200, con.responseCode)
+        Assert.assertEquals(SAMPLE_TEXT.toByteArray(Charsets.UTF_8).size, con.contentLength)
+        Assert.assertEquals(
+            "attachment; filename=\"${tempFile.name}\"",
+            con.getHeaderField("Content-Disposition")
+        )
+    }
+
     private fun httpGet(url: String): Pair<Int, ByteArray?> {
         val obj = URL(url)
         val con = obj.openConnection() as HttpURLConnection

@@ -24,6 +24,7 @@ import com.jim.sharetocomputer.Message
 import com.jim.sharetocomputer.R
 import com.jim.sharetocomputer.ext.getAppName
 import com.jim.sharetocomputer.ext.getFileName
+import com.jim.sharetocomputer.ext.getFileSize
 import com.jim.sharetocomputer.logging.MyLog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
@@ -88,11 +89,12 @@ class WebServerMultipleFiles(private val context: Context, port: Int) : WebServe
                 .replace("[[tbody]]", generateTbody())
                 .toByteArray()
         }
+        val bytes = content ?: ByteArray(0)
         return newFixedLengthResponse(
             Response.Status.OK,
             "text/html",
-            InputStreamNotifyWebServer(ByteArrayInputStream(content), this),
-            -1
+            InputStreamNotifyWebServer(ByteArrayInputStream(bytes), this),
+            bytes.size.toLong()
         )
     }
 
@@ -116,13 +118,14 @@ class WebServerMultipleFiles(private val context: Context, port: Int) : WebServe
 
     private fun contentUriResponse(uri: Uri): Response {
         val fis = context.contentResolver.openInputStream(uri)
+        val fileSize = context.getFileSize(uri)
         return newFixedLengthResponse(
             Response.Status.OK,
             null,
             InputStreamNotifyWebServer(fis!!, this),
-            -1
+            fileSize
         ).apply {
-            addHeader("Content-Disposition", "filename=\"${context.getFileName(uri)}\"")
+            addHeader("Content-Disposition", "attachment; filename=\"${context.getFileName(uri)}\"")
         }
     }
 

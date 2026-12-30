@@ -1,23 +1,19 @@
 package com.jim.sharetocomputer
 
 import android.app.Application
-import android.app.Instrumentation
-import android.content.ClipData
 import android.content.ClipDescription
 import android.content.Intent
 import android.net.Uri
-import androidx.appcompat.app.AppCompatActivity
 import androidx.test.core.app.ApplicationProvider
-import androidx.test.espresso.Espresso.onView
-import androidx.test.espresso.action.ViewActions.click
-import androidx.test.espresso.intent.Intents
-import androidx.test.espresso.intent.matcher.IntentMatchers
 import androidx.test.espresso.intent.rule.IntentsTestRule
-import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.jim.sharetocomputer.data.ShareItemType
+import com.jim.sharetocomputer.data.SharedItemsRepository
 import com.jim.sharetocomputer.ui.main.MainActivity
 import org.hamcrest.Matchers
 import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertThat
 import org.junit.Before
 import org.junit.Rule
@@ -26,25 +22,30 @@ import org.junit.runner.RunWith
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
+import org.koin.test.KoinTest
+import org.koin.test.inject
 import org.robolectric.Shadows
 import org.robolectric.shadows.ShadowLooper
 import java.io.File
 
+@Suppress("DEPRECATION")
 @RunWith(AndroidJUnit4::class)
-class MainActivityTest {
+class MainActivityTest : KoinTest {
 
     @get:Rule
     val uiRule = IntentsTestRule(MainActivity::class.java, false, false)
 
     private val activity by lazy { uiRule.activity }
     private val application by lazy { ApplicationProvider.getApplicationContext<Application>() }
+    private val repository: SharedItemsRepository by inject()
 
     @Before
     fun before() {
         ShadowLooper.pauseMainLooper()
+        stopKoin()
         startKoin {
-            androidContext(ApplicationProvider.getApplicationContext())
-            modules(applicationModule)
+            androidContext(application)
+            modules(com.jim.sharetocomputer.applicationModule)
         }
     }
 
@@ -62,14 +63,15 @@ class MainActivityTest {
     }
 
     @Test
-    fun share_text_should_start_service() {
+    fun share_text_should_add_item_and_start_share_server_service() {
         launchActivity(intentShareText)
 
-        val expectedIntent = WebServerService.createIntent(
-            ApplicationProvider.getApplicationContext(),
-            ShareRequest.ShareRequestText(text)
-        )
+        val expectedIntent = Intent(application, ShareServerService::class.java)
         assertServiceStarted(expectedIntent)
+        val items = repository.state.value.items
+        assertEquals(1, items.size)
+        assertEquals(ShareItemType.TEXT, items[0].type)
+        assertEquals(text, items[0].text)
     }
 
     @Test
@@ -79,141 +81,40 @@ class MainActivityTest {
         launchActivity(intentShareText)
 
         assertServiceNotStarted()
+        assertEquals(1, repository.state.value.items.size)
     }
 
     @Test
-    fun share_single_file_should_start_service() {
+    fun share_single_file_should_add_item_and_start_share_server_service() {
         launchActivity(intentShareUri)
 
-        val expectedIntent = WebServerService.createIntent(
-            ApplicationProvider.getApplicationContext(),
-            ShareRequest.ShareRequestSingleFile(uri)
-        )
+        val expectedIntent = Intent(application, ShareServerService::class.java)
         assertServiceStarted(expectedIntent)
+        val items = repository.state.value.items
+        assertEquals(1, items.size)
+        assertEquals(ShareItemType.FILE, items[0].type)
+        assertEquals(uri, items[0].uri)
     }
 
     @Test
-    fun share_multiple_file_should_start_service() {
+    fun share_multiple_file_should_add_items_and_start_share_server_service() {
         launchActivity(intentShareUris)
 
-        val expectedIntent = WebServerService.createIntent(
-            ApplicationProvider.getApplicationContext(),
-            ShareRequest.ShareRequestMultipleFile(uris)
-        )
+        val expectedIntent = Intent(application, ShareServerService::class.java)
         assertServiceStarted(expectedIntent)
-    }
-
-    @Test
-    fun share_file_select_one_file() {
-        launchActivity()
-        setupDummyForActionGetContent_singleFile()
-
-        pressShareFileButton()
-
-        val expectedIntent = WebServerService.createIntent(
-            ApplicationProvider.getApplicationContext(),
-            ShareRequest.ShareRequestSingleFile(uri)
-        )
-        assertServiceStarted(expectedIntent)
-    }
-
-    @Test
-    fun share_file_select_multiple_files() {
-        launchActivity()
-        setupDummyForActionGetContent_multipleFiles()
-
-        pressShareFileButton()
-
-        val expectedIntent = WebServerService.createIntent(
-            ApplicationProvider.getApplicationContext(),
-            ShareRequest.ShareRequestMultipleFile(uris)
-        )
-        assertServiceStarted(expectedIntent)
-    }
-
-    @Test
-    fun share_image_select_one_file() {
-        launchActivity()
-        setupDummyForActionPick_singleMedia()
-
-        pressShareImageVideoButton()
-
-        val expectedIntent = WebServerService.createIntent(
-            ApplicationProvider.getApplicationContext(),
-            ShareRequest.ShareRequestSingleFile(uri)
-        )
-        assertServiceStarted(expectedIntent)
-    }
-
-    @Test
-    fun share_image_select_multiple_files() {
-        launchActivity()
-        setupDummyForActionPick_multipleMedia()
-
-        pressShareImageVideoButton()
-
-        val expectedIntent = WebServerService.createIntent(
-            ApplicationProvider.getApplicationContext(),
-            ShareRequest.ShareRequestMultipleFile(uris)
-        )
-        assertServiceStarted(expectedIntent)
-    }
-
-    private fun setupDummyForActionGetContent_singleFile() {
-        val resultIntent = Intent().apply {
-            data = uri
-        }
-        val result = Instrumentation.ActivityResult(AppCompatActivity.RESULT_OK, resultIntent)
-        Intents.intending(IntentMatchers.hasAction(Intent.ACTION_OPEN_DOCUMENT)).respondWith(result)
-    }
-
-    private fun setupDummyForActionGetContent_multipleFiles() {
-        val resultIntent = Intent().apply {
-            val item = ClipData.Item(uris[0])
-            clipData = ClipData("", emptyArray(), item).apply {
-                addItem(ClipData.Item(uris[1]))
-            }
-        }
-        val result = Instrumentation.ActivityResult(AppCompatActivity.RESULT_OK, resultIntent)
-        Intents.intending(IntentMatchers.hasAction(Intent.ACTION_OPEN_DOCUMENT)).respondWith(result)
-    }
-
-    private fun setupDummyForActionPick_singleMedia() {
-        val resultIntent = Intent().apply {
-            val item = ClipData.Item(uri)
-            clipData = ClipData("", emptyArray(), item)
-        }
-        val result = Instrumentation.ActivityResult(AppCompatActivity.RESULT_OK, resultIntent)
-        Intents.intending(IntentMatchers.hasAction(Intent.ACTION_OPEN_DOCUMENT)).respondWith(result)
-    }
-
-    private fun setupDummyForActionPick_multipleMedia() {
-        val resultIntent = Intent().apply {
-            val item = ClipData.Item(uris[0])
-            clipData = ClipData("", emptyArray(), item).apply {
-                addItem(ClipData.Item(uris[1]))
-            }
-        }
-        val result = Instrumentation.ActivityResult(AppCompatActivity.RESULT_OK, resultIntent)
-        Intents.intending(IntentMatchers.hasAction(Intent.ACTION_OPEN_DOCUMENT)).respondWith(result)
+        val items = repository.state.value.items
+        assertEquals(uris.size, items.size)
+        assertEquals(uris.toSet(), items.mapNotNull { it.uri }.toSet())
     }
 
     private fun launchActivity(intent: Intent? = null) {
         uiRule.launchActivity(intent)
     }
 
-    private fun pressShareFileButton() {
-        onView(withId(R.id.share_file)).perform(click())
-    }
-
-    private fun pressShareImageVideoButton() {
-        onView(withId(R.id.share_media)).perform(click())
-    }
-
     private fun assertServiceStarted(expectedIntent: Intent) {
         val serviceIntent = Shadows.shadowOf(activity).nextStartedService
+        assertNotNull(serviceIntent)
         assertThat(serviceIntent, ExtraMatchers.sameComponentAs(expectedIntent))
-        assertThat(serviceIntent, ExtraMatchers.sameExtrasAs(expectedIntent))
     }
 
     private fun assertServiceNotStarted() {
@@ -242,6 +143,5 @@ class MainActivityTest {
             action = Intent.ACTION_SEND_MULTIPLE
             putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
         }
-
     }
 }

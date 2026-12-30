@@ -1,9 +1,18 @@
-<h2><b>Description</b></h2>
-Easiest and fastest way to share text, images or any files from your phone to your computer or phones.
+The simplest, fastest way to transfer files, photos, and text between your phone and computer — or another phone — directly over your local Wi-Fi network.
 
-<h2><b>Feature</b></h2>
-- Share to your computer, use browser to download the files shared (require no installation on computer)
-- Share to other phones, choose "scan QR code"
-- Through wifi no internet access required
-- No ads, free
-- Open source check the full source code at https://github.com/jimmod/ShareToComputer
+No cables. No cloud accounts. No apps to install on your computer.
+
+<b>Key Features</b>
+- <b>Unified Sharing Hub:</b> Tap "Start Sharing" to send and receive files, photos, and text/links from a single clean screen.
+- <b>Works in Any Browser:</b> Open the local URL on your computer to download shared items, download everything as a ZIP, or drag and drop files to send back to your phone.
+- <b>Auto-Syncing Web UI:</b> The browser page updates automatically as you add or remove items on your phone, with live upload progress and collapsible "Send to Phone" controls.
+- <b>Phone-to-Phone Transfers:</b> Scan the QR code from another phone running Share to Computer to download files directly.
+- <b>Smart Upload Handling:</b> Duplicate filenames are automatically renamed, and you get a notification for every file received in your Downloads folder.
+- <b>Local & Private:</b> Works over Wi-Fi, mobile hotspot, or VPN — no internet connection required, no files ever leave your local network.
+- <b>Modern Design:</b> Built with Jetpack Compose and Material 3 with edge-to-edge layout and automatic light/dark theme.
+- <b>Free & Open Source:</b> No ads, no tracking, GPLv3 licensed. Source code: https://github.com/jimmod/ShareToComputer
+
+<b>How to Use</b>
+1. Connect your phone and computer to the same Wi-Fi network (or use your phone's hotspot).
+2. Add files, photos, or text — or just tap "Start Sharing".
+3. Open the displayed address in your computer's browser to download or upload files.

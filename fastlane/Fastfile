@@ -14,7 +14,7 @@
 # update_fastlane
 
 default_platform(:android)
-ENV["SUPPLY_AAB"] = "app/build/outputs/bundle/release/app.aab"
+ENV["SUPPLY_AAB"] = "app/build/outputs/bundle/release/app-release.aab"
 ENV["SUPPLY_SKIP_UPLOAD_APK"] = "true"
 ENV["SUPPLY_TRACK_PROMOTE_TO"] = "beta"
 

@@ -85,11 +85,7 @@ class ReceiveNavigation(val fragment: Fragment, val activityHelper: ActivityHelp
     fun startWebUploadService() {
         fragment.context?.run {
             val intent = Intent(this, WebUploadService::class.java)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                this.startForegroundService(intent)
-            } else {
-                this.startService(intent)
-            }
+            this.startForegroundService(intent)
         }
     }
 

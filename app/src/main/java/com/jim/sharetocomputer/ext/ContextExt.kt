@@ -143,17 +143,11 @@ internal fun Context.getAppVersionName(): String {
 }
 
 internal fun Context.getAppVersionCode(): Long {
-    var v = 0L
-    try {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            v = packageManager.getPackageInfo(packageName, 0).longVersionCode
-        } else {
-            @Suppress("DEPRECATION")
-            v = packageManager.getPackageInfo(packageName, 0).versionCode.toLong()
-        }
+    return try {
+        packageManager.getPackageInfo(packageName, 0).longVersionCode
     } catch (e: PackageManager.NameNotFoundException) {
+        0L
     }
-    return v
 }
 
 internal fun Context.isOnWifi(): Boolean {

@@ -1,0 +1,7 @@
+v3.0.0:
+- Unified Send & Receive into a single sharing hub ("Start Sharing")
+- Redesigned mobile UI with Jetpack Compose, Material 3, edge-to-edge, and Soft Indigo/Lavender light & dark theme
+- New auto-syncing browser web UI with collapsible drag-and-drop upload and progress bar
+- Auto-rename duplicate uploaded filenames and per-file received notifications
+- Plain URL QR codes, Unicode filename support, Content-Length headers, Hotspot/VPN support
+- Minimum Android version updated to Android 10 (API 29)

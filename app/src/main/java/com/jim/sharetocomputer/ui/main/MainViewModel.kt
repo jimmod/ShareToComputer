@@ -49,13 +49,8 @@ class MainViewModel(@field:SuppressLint("StaticFieldLeak") val context: Context)
 
     protected fun startWebService(request: ShareRequest) {
         val intent = WebServerService.createIntent(context, request)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            MyLog.i("Starting web service foreground")
-            context.startForegroundService(intent)
-        } else {
-            MyLog.i("Starting web service")
-            context.startService(intent)
-        }
+        MyLog.i("Starting web service foreground")
+        context.startForegroundService(intent)
     }
 
     protected fun checkWifi(): Boolean {

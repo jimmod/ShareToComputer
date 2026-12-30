@@ -13,10 +13,10 @@ android {
 
     defaultConfig {
         applicationId "com.jim.sharetocomputer"
-        minSdk 23
+        minSdk 29
         targetSdk 36
-        versionCode 2001
-        versionName "2.0.1"
+        versionCode 3000
+        versionName "3.0.0"
         testInstrumentationRunner "com.jim.sharetocomputer.TestRunner"
     }
 

@@ -16,6 +16,7 @@
 */
 package com.jim.sharetocomputer
 
+import com.jim.sharetocomputer.data.AppPreferences
 import com.jim.sharetocomputer.data.SharedItemsRepository
 import com.jim.sharetocomputer.gateway.WifiApi
 import com.jim.sharetocomputer.webserver.UnifiedWebServer
@@ -23,8 +24,9 @@ import org.koin.dsl.module
 
 
 val applicationModule = module {
+    single { AppPreferences(get()) }
     single { SharedItemsRepository(get()) }
-    factory { (port: Int) -> UnifiedWebServer(get(), get(), port) }
+    factory { (port: Int) -> UnifiedWebServer(get(), get(), port, get()) }
     factory { WifiApi(get()) }
 }
 

@@ -20,7 +20,7 @@ class SharedItemsRepository(private val context: Context) {
     private val _receivedItems = MutableStateFlow<List<ReceivedItem>>(emptyList())
     val receivedItems: StateFlow<List<ReceivedItem>> = _receivedItems.asStateFlow()
 
-    fun addFiles(uris: List<Uri>) {
+    fun addFiles(uris: List<Uri>, fromUpload: Boolean = false) {
         if (uris.isEmpty()) return
         val newItems = uris.map { uri ->
             val name = context.getFileName(uri)
@@ -32,7 +32,8 @@ class SharedItemsRepository(private val context: Context) {
                 name = name,
                 size = size,
                 mimeType = mimeType,
-                uri = uri
+                uri = uri,
+                fromUpload = fromUpload
             )
         }
         _state.update { current ->
@@ -43,7 +44,31 @@ class SharedItemsRepository(private val context: Context) {
         }
     }
 
-    fun addText(text: String) {
+    fun addFile(
+        uri: Uri,
+        name: String,
+        size: Long,
+        mimeType: String,
+        fromUpload: Boolean = false
+    ) {
+        val item = ShareItem(
+            id = UUID.randomUUID().toString(),
+            type = ShareItemType.FILE,
+            name = name,
+            size = size,
+            mimeType = mimeType,
+            uri = uri,
+            fromUpload = fromUpload
+        )
+        _state.update { current ->
+            current.copy(
+                version = current.version + 1L,
+                items = listOf(item) + current.items
+            )
+        }
+    }
+
+    fun addText(text: String, fromUpload: Boolean = false) {
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return
         val bytes = trimmed.toByteArray(Charsets.UTF_8)
@@ -54,7 +79,8 @@ class SharedItemsRepository(private val context: Context) {
             name = previewName,
             size = bytes.size.toLong(),
             mimeType = "text/plain; charset=utf-8",
-            text = trimmed
+            text = trimmed,
+            fromUpload = fromUpload
         )
         _state.update { current ->
             current.copy(

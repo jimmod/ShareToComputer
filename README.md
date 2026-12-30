@@ -28,7 +28,7 @@ Share files, images, videos, and text/links between your phone and your computer
 
 | Ready | Sharing Live | Settings | About |
 | :---: | :---: | :---: | :---: |
-| ![Ready](fastlane/metadata/android/en-US/images/phoneScreenshots/01_hub_ready.png) | ![Sharing Live](fastlane/metadata/android/en-US/images/phoneScreenshots/02_hub_sharing.png) | ![Settings](fastlane/metadata/android/en-US/images/phoneScreenshots/03_settings.png) | ![About](fastlane/metadata/android/en-US/images/phoneScreenshots/04_about.png) |
+| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01_hub_ready.png" width="200" alt="Ready" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/02_hub_sharing.png" width="200" alt="Sharing Live" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/03_settings.png" width="200" alt="Settings" /> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/04_about.png" width="200" alt="About" /> |
 
 ## How to use
 1. Open **Share to Computer** and tap **Start Sharing** (or share directly from another app via Android's Share sheet).

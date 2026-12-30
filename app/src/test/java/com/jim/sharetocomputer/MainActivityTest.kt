@@ -4,19 +4,18 @@ import android.app.Application
 import android.content.ClipDescription
 import android.content.Intent
 import android.net.Uri
+import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
-import androidx.test.espresso.intent.rule.IntentsTestRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.jim.sharetocomputer.data.ShareItemType
 import com.jim.sharetocomputer.data.SharedItemsRepository
 import com.jim.sharetocomputer.ui.main.MainActivity
+import org.hamcrest.MatcherAssert.assertThat
 import org.hamcrest.Matchers
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertThat
 import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.android.ext.koin.androidContext
@@ -28,14 +27,10 @@ import org.robolectric.Shadows
 import org.robolectric.shadows.ShadowLooper
 import java.io.File
 
-@Suppress("DEPRECATION")
 @RunWith(AndroidJUnit4::class)
 class MainActivityTest : KoinTest {
 
-    @get:Rule
-    val uiRule = IntentsTestRule(MainActivity::class.java, false, false)
-
-    private val activity by lazy { uiRule.activity }
+    private var scenario: ActivityScenario<MainActivity>? = null
     private val application by lazy { ApplicationProvider.getApplicationContext<Application>() }
     private val repository: SharedItemsRepository by inject()
 
@@ -52,7 +47,8 @@ class MainActivityTest : KoinTest {
     @After
     fun after() {
         stopKoin()
-        uiRule.finishActivity()
+        scenario?.close()
+        scenario = null
     }
 
     @Test
@@ -108,18 +104,25 @@ class MainActivityTest : KoinTest {
     }
 
     private fun launchActivity(intent: Intent? = null) {
-        uiRule.launchActivity(intent)
+        val launchIntent = intent?.apply {
+            setClass(application, MainActivity::class.java)
+        } ?: Intent(application, MainActivity::class.java)
+        scenario = ActivityScenario.launch(launchIntent)
     }
 
     private fun assertServiceStarted(expectedIntent: Intent) {
-        val serviceIntent = Shadows.shadowOf(activity).nextStartedService
-        assertNotNull(serviceIntent)
-        assertThat(serviceIntent, ExtraMatchers.sameComponentAs(expectedIntent))
+        scenario!!.onActivity { activity ->
+            val serviceIntent = Shadows.shadowOf(activity).nextStartedService
+            assertNotNull(serviceIntent)
+            assertThat(serviceIntent, ExtraMatchers.sameComponentAs(expectedIntent))
+        }
     }
 
     private fun assertServiceNotStarted() {
-        val serviceIntent = Shadows.shadowOf(activity).nextStartedService
-        assertThat(serviceIntent, Matchers.nullValue())
+        scenario!!.onActivity { activity ->
+            val serviceIntent = Shadows.shadowOf(activity).nextStartedService
+            assertThat(serviceIntent, Matchers.nullValue())
+        }
     }
 
     companion object {

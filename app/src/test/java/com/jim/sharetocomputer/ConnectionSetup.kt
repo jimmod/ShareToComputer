@@ -16,6 +16,8 @@
  *
  */
 
+@file:Suppress("DEPRECATION")
+
 package com.jim.sharetocomputer
 
 import android.content.Context

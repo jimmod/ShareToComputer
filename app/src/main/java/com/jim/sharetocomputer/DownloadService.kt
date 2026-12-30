@@ -33,7 +33,9 @@ import androidx.core.net.toUri
 import com.google.gson.Gson
 import com.jim.sharetocomputer.coroutines.TestableDispatchers
 import com.jim.sharetocomputer.logging.MyLog
-import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.InputStreamReader
@@ -41,6 +43,7 @@ import java.net.URL
 
 class DownloadService : Service() {
 
+    private val serviceScope = CoroutineScope(SupervisorJob() + TestableDispatchers.Default)
     private val queuedIds = mutableSetOf<Long>()
     private val completeIds = mutableSetOf<Long>()
     private val onComplete = object : BroadcastReceiver() {
@@ -66,7 +69,7 @@ class DownloadService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         MyLog.i("onStartCommand")
         startForeground(NOTIFICATION_ID, createNotification().build())
-        GlobalScope.launch {
+        serviceScope.launch {
             onHandleIntent(intent)
         }
         return START_STICKY
@@ -83,6 +86,7 @@ class DownloadService : Service() {
     }
 
     override fun onDestroy() {
+        serviceScope.cancel()
         unregisterReceiver(onComplete)
         super.onDestroy()
     }

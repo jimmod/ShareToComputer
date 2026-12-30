@@ -34,8 +34,6 @@ class RobolectricApplication : Application() {
 
         setupCoroutinesDispatchers()
 
-        WebServerService.isRunning.value = false
-
         setupWifiConnection()
     }
 

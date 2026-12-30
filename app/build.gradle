@@ -2,8 +2,6 @@ apply plugin: 'com.android.application'
 apply plugin: 'kotlin-android'
 apply plugin: 'kotlin-parcelize'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
-apply plugin: 'kotlin-kapt'
-apply plugin: 'androidx.navigation.safeargs.kotlin'
 apply plugin: 'jacoco'
 apply plugin: 'kotlin-allopen'
 
@@ -22,7 +20,6 @@ android {
 
     buildFeatures {
         compose true
-        dataBinding true
         buildConfig true
     }
 
@@ -108,10 +105,7 @@ dependencies {
 
     // AndroidX & Material
     implementation 'androidx.appcompat:appcompat:1.7.0'
-    implementation 'androidx.constraintlayout:constraintlayout:2.2.1'
     implementation 'androidx.core:core-ktx:1.16.0'
-    implementation "androidx.navigation:navigation-fragment-ktx:$navigationVersion"
-    implementation "androidx.navigation:navigation-ui-ktx:$navigationVersion"
     implementation 'androidx.preference:preference-ktx:1.2.1'
     implementation 'com.google.android.material:material:1.12.0'
 
@@ -121,9 +115,6 @@ dependencies {
     implementation('com.journeyapps:zxing-android-embedded:4.3.0') { transitive = false }
     implementation 'com.google.zxing:core:3.5.3'
     implementation 'com.elvishew:xlog:1.11.0'
-
-    // Debug
-    debugImplementation 'androidx.fragment:fragment-testing:1.8.6'
 
     // Testing
     testImplementation 'junit:junit:4.13.2'

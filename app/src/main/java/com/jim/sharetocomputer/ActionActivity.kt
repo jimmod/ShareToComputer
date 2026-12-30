@@ -14,7 +14,6 @@ class ActionActivity : AppCompatActivity() {
         MyLog.i("onCreate action: $action")
         if (action == ACTION_STOP_SHARE) {
             MyLog.i("*Stopping web server service")
-            stopService(WebServerService.createIntent(this, null))
             ShareServerService.stop(this)
         } else if (action == ACTION_STOP_DOWNLOAD) {
             MyLog.i("*Stopping download service")

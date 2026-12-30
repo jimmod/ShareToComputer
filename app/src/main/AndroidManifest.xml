@@ -70,27 +70,14 @@
             tools:ignore="DiscouragedApi,LockedOrientationActivity"
             tools:replace="screenOrientation" />
 
-        <activity
-            android:name=".ui.DummyActivity"
-            android:exported="false" />
-
         <service
             android:name=".ShareServerService"
             android:enabled="true"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
         <service
-            android:name=".WebServerService"
-            android:enabled="true"
-            android:exported="false"
-            android:foregroundServiceType="dataSync" />
-        <service
             android:name=".DownloadService"
             android:enabled="true"
-            android:exported="false"
-            android:foregroundServiceType="dataSync" />
-        <service
-            android:name=".WebUploadService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 

@@ -24,6 +24,7 @@ object ExtraMatchers {
 
             public override fun matchesSafely(intent: Intent): Boolean {
                 expectedIntent.extras?.keySet()?.forEach { key ->
+                    @Suppress("DEPRECATION")
                     if (expectedIntent.extras!!.get(key) != intent.extras!!.get(key)) return false
                 }
                 return true

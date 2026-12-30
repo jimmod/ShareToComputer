@@ -16,15 +16,4 @@
         <item name="windowNoTitle">true</item>
     </style>
 
-    <style name="AppTheme.AppBarOverlay" parent="ThemeOverlay.MaterialComponents.Dark.ActionBar" />
-
-    <style name="AppTheme.Button" parent="Widget.AppCompat.Button.Colored">
-        <!--<item name="android:background">@color/colorPrimary</item>-->
-        <item name="colorAccent">@color/colorPrimary</item>
-    </style>
-
-    <style name="AppTheme.ToolBar.Title" parent="TextAppearance.Widget.AppCompat.Toolbar.Title">
-        <item name="android:textColor">@color/titleBarText</item>
-    </style>
-
 </resources>

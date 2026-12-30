@@ -375,57 +375,34 @@ class UnifiedWebServer(
     private data class SavedFile(val uri: Uri, val displayName: String)
 
     private fun saveUploadedFile(src: File, filename: String, mimeType: String): SavedFile {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val resolver = context.contentResolver
-            val uniqueName = findUniqueMediaStoreName(resolver, filename)
-            val values = ContentValues().apply {
-                put(MediaStore.Downloads.DISPLAY_NAME, uniqueName)
-                put(MediaStore.Downloads.MIME_TYPE, mimeType)
-                put(MediaStore.Downloads.RELATIVE_PATH, DIRECTORY_DOWNLOADS)
-                put(MediaStore.Downloads.IS_PENDING, 1)
-            }
-            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                ?: throw IOException("Failed to create MediaStore entry for $uniqueName")
-            try {
-                resolver.openOutputStream(uri)?.use { out ->
-                    FileInputStream(src).use { ins ->
-                        ins.copyTo(out, bufferSize = COPY_BUFFER_SIZE)
-                    }
-                } ?: throw IOException("Failed to open output stream for $uri")
-                values.clear()
-                values.put(MediaStore.Downloads.IS_PENDING, 0)
-                resolver.update(uri, values, null, null)
-            } catch (e: IOException) {
-                resolver.delete(uri, null, null)
-                throw e
-            }
-            MyLog.i("Saved uploaded file via MediaStore: $uniqueName ($uri)")
-            SavedFile(uri, uniqueName)
-        } else {
-            @Suppress("DEPRECATION")
-            val downloadsDir = getExternalStoragePublicDirectory(DIRECTORY_DOWNLOADS)
-            if (!downloadsDir.exists()) {
-                downloadsDir.mkdirs()
-            }
-            val uniqueName = findUniqueFileName(downloadsDir, filename)
-            val dst = File(downloadsDir, uniqueName)
-            FileInputStream(src).use { ins ->
-                FileOutputStream(dst).use { out ->
+        val resolver = context.contentResolver
+        val uniqueName = findUniqueMediaStoreName(resolver, filename)
+        val values = ContentValues().apply {
+            put(MediaStore.Downloads.DISPLAY_NAME, uniqueName)
+            put(MediaStore.Downloads.MIME_TYPE, mimeType)
+            put(MediaStore.Downloads.RELATIVE_PATH, DIRECTORY_DOWNLOADS)
+            put(MediaStore.Downloads.IS_PENDING, 1)
+        }
+        val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+            ?: throw IOException("Failed to create MediaStore entry for $uniqueName")
+        try {
+            resolver.openOutputStream(uri)?.use { out ->
+                FileInputStream(src).use { ins ->
                     ins.copyTo(out, bufferSize = COPY_BUFFER_SIZE)
                 }
-            }
-            MyLog.i("Saved uploaded file: ${dst.absolutePath}")
-            val uri = FileProvider.getUriForFile(
-                context,
-                "com.jim.sharetocomputer.provider",
-                dst
-            )
-            SavedFile(uri, uniqueName)
+            } ?: throw IOException("Failed to open output stream for $uri")
+            values.clear()
+            values.put(MediaStore.Downloads.IS_PENDING, 0)
+            resolver.update(uri, values, null, null)
+        } catch (e: IOException) {
+            resolver.delete(uri, null, null)
+            throw e
         }
+        MyLog.i("Saved uploaded file via MediaStore: $uniqueName ($uri)")
+        return SavedFile(uri, uniqueName)
     }
 
     private fun findUniqueMediaStoreName(resolver: ContentResolver, filename: String): String {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return filename
         val (base, ext) = splitBaseAndExt(filename)
         var attempt = 0
         while (true) {
@@ -438,7 +415,6 @@ class UnifiedWebServer(
     }
 
     private fun mediaStoreDisplayNameExists(resolver: ContentResolver, displayName: String): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
         return try {
             resolver.query(
                 MediaStore.Downloads.EXTERNAL_CONTENT_URI,
@@ -452,18 +428,6 @@ class UnifiedWebServer(
         } catch (e: Exception) {
             MyLog.w("Failed to query MediaStore for existing file $displayName", e)
             false
-        }
-    }
-
-    private fun findUniqueFileName(dir: File, filename: String): String {
-        val (base, ext) = splitBaseAndExt(filename)
-        var attempt = 0
-        while (true) {
-            val candidate = if (attempt == 0) filename else "$base ($attempt)$ext"
-            if (!File(dir, candidate).exists()) {
-                return candidate
-            }
-            attempt++
         }
     }
 
@@ -497,15 +461,13 @@ class UnifiedWebServer(
 
     private fun postReceivedNotification(item: ReceivedItem) {
         val notificationManager = NotificationManagerCompat.from(context)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val name = context.getString(R.string.channel_name)
-            val descriptionText = context.getString(R.string.channel_description)
-            val importance = NotificationManager.IMPORTANCE_DEFAULT
-            val channel = NotificationChannel(Application.CHANNEL_ID, name, importance).apply {
-                description = descriptionText
-            }
-            notificationManager.createNotificationChannel(channel)
+        val name = context.getString(R.string.channel_name)
+        val descriptionText = context.getString(R.string.channel_description)
+        val importance = NotificationManager.IMPORTANCE_DEFAULT
+        val channel = NotificationChannel(Application.CHANNEL_ID, name, importance).apply {
+            description = descriptionText
         }
+        notificationManager.createNotificationChannel(channel)
 
         val notifId = notificationIdGenerator.incrementAndGet()
         val openFileIntent = Intent(Intent.ACTION_VIEW).apply {

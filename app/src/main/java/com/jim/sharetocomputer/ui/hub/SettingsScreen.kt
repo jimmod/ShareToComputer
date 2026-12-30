@@ -186,32 +186,19 @@ private fun downloadLogFile(context: Context) {
         return
     }
     try {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val values = ContentValues().apply {
-                put(MediaStore.Downloads.DISPLAY_NAME, MyLog.LOG_FILE)
-                put(MediaStore.Downloads.MIME_TYPE, "text/plain")
-                put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
-            }
-            val resolver = context.contentResolver
-            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                ?: throw IOException("Failed to create MediaStore entry")
-            resolver.openOutputStream(uri)?.use { output ->
-                FileInputStream(source).use { input ->
-                    input.copyTo(output)
-                }
-            } ?: throw IOException("Failed to open output stream")
-        } else {
-            @Suppress("DEPRECATION")
-            val target = File(
-                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-                MyLog.LOG_FILE
-            )
-            FileInputStream(source).use { input ->
-                FileOutputStream(target).use { output ->
-                    input.copyTo(output)
-                }
-            }
+        val values = ContentValues().apply {
+            put(MediaStore.Downloads.DISPLAY_NAME, MyLog.LOG_FILE)
+            put(MediaStore.Downloads.MIME_TYPE, "text/plain")
+            put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
         }
+        val resolver = context.contentResolver
+        val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+            ?: throw IOException("Failed to create MediaStore entry")
+        resolver.openOutputStream(uri)?.use { output ->
+            FileInputStream(source).use { input ->
+                input.copyTo(output)
+            }
+        } ?: throw IOException("Failed to open output stream")
         Toast.makeText(context, R.string.info_download_log_complete, Toast.LENGTH_SHORT).show()
     } catch (e: IOException) {
         MyLog.w("Fail copying log", e)

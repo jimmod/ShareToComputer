@@ -1,11 +1,10 @@
 ![GitHub](https://img.shields.io/github/license/jimmod/ShareToComputer.svg)
-[![Build Status](https://travis-ci.org/jimmod/ShareToComputer.svg?branch=master)](https://travis-ci.org/jimmod/ShareToComputer)
-[![codecov](https://codecov.io/gh/jimmod/ShareToComputer/branch/master/graph/badge.svg)](https://codecov.io/gh/jimmod/ShareToComputer)
+[![Android CI](https://github.com/jimmod/ShareToComputer/actions/workflows/ci.yml/badge.svg)](https://github.com/jimmod/ShareToComputer/actions/workflows/ci.yml)
 [![GitHub release](https://img.shields.io/github/release/jimmod/ShareToComputer.svg)](https://github.com/jimmod/ShareToComputer/releases/latest)
 
-# ShareToComputer
+# Share to Computer
 
-Share any files from your phone to your computer & other phones through wifi
+Share files, images, videos, and text/links between your phone and your computer (or other phones) over local Wi-Fi — **no installation required on your computer**.
 
 [<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png"
      alt="Get it on F-Droid"
@@ -17,19 +16,27 @@ Share any files from your phone to your computer & other phones through wifi
      alt="Get it on Github"
      height="80">](https://github.com/jimmod/ShareToComputer/releases/latest)
 
+## Features
+- **Unified Sharing Hub**: Tap **Start Sharing** once to both send and receive in the same session.
+- **Add/Remove on the Fly**: Tap **`+`** next to **Shared Items** to add images/videos, files, or text/links—the browser auto-syncs automatically.
+- **Send from Computer to Phone**: Expand **Send to Phone** in the browser to drag-and-drop multiple files directly into your phone's `Downloads` folder (with live progress bar, auto-rename for duplicates, and per-file notifications).
+- **Phone-to-Phone QR Transfer**: Share a plain URL QR code that works with both Share to Computer and any standard QR scanner.
+- **Modern UI & Dark Mode**: Jetpack Compose + Material 3 on Android (edge-to-edge, Android 10+) and a matching offline-ready browser UI with light/dark theme.
+- **Private & Local**: No ads, no analytics, no cloud—transfers stay on your local network (Wi-Fi, Hotspot/Tethering, Ethernet, or VPN).
 
+## Screenshots
 
-# Description
+| Ready | Sharing Live | Settings | About |
+| :---: | :---: | :---: | :---: |
+| ![Ready](fastlane/metadata/android/en-US/images/phoneScreenshots/01_hub_ready.png) | ![Sharing Live](fastlane/metadata/android/en-US/images/phoneScreenshots/02_hub_sharing.png) | ![Settings](fastlane/metadata/android/en-US/images/phoneScreenshots/03_settings.png) | ![About](fastlane/metadata/android/en-US/images/phoneScreenshots/04_about.png) |
 
-Easiest and fastest way to share text, images or any files from your phone to your computer.
-Require no installation on your computer.
+## How to use
+1. Open **Share to Computer** and tap **Start Sharing** (or share directly from another app via Android's Share sheet).
+2. Add files, images/videos, or text/links using the **`+`** button.
+3. Open the displayed URL (e.g. `http://192.168.0.100:8080`) in your computer's browser, or scan the QR code from another phone.
+4. Download individual items, download all as a `.zip`, or expand **Send to Phone** to upload files from your computer to your phone.
 
-# How to use
-
-1. Use file-manager, gallery or browser to select file that you want to share (long press and select share)
-2. Choose Share to Computer
-3. It will open the app and display an URL, e.g http://192.168.0.100:8080
-4. Go to your computer browser and open the the URL
-5. it will download/display the content you shared
-
-XDA thread: https://forum.xda-developers.com/android/apps-games/app-share-to-computer-t3949212
+## Documentation
+- [Features](doc/FEATURES.md)
+- [Architecture](doc/ARCHITECTURE.md)
+- [Privacy Policy](doc/PRIVACY_POLICY.md)

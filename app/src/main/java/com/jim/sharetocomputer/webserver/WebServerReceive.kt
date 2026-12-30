@@ -136,49 +136,30 @@ class WebServerReceive(val context: Context, port: Int) : WebServer(port) {
     }
 
     private fun saveUploadedFile(src: File, filename: String, mimeType: String): Uri {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val resolver = context.contentResolver
-            val values = ContentValues().apply {
-                put(MediaStore.Downloads.DISPLAY_NAME, filename)
-                put(MediaStore.Downloads.MIME_TYPE, mimeType)
-                put(MediaStore.Downloads.RELATIVE_PATH, DIRECTORY_DOWNLOADS)
-                put(MediaStore.Downloads.IS_PENDING, 1)
-            }
-            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                ?: throw IOException("Failed to create MediaStore entry for $filename")
-            try {
-                resolver.openOutputStream(uri)?.use { out ->
-                    FileInputStream(src).use { ins ->
-                        ins.copyTo(out, bufferSize = 65536)
-                    }
-                } ?: throw IOException("Failed to open output stream for $uri")
-                values.clear()
-                values.put(MediaStore.Downloads.IS_PENDING, 0)
-                resolver.update(uri, values, null, null)
-            } catch (e: IOException) {
-                resolver.delete(uri, null, null)
-                throw e
-            }
-            MyLog.i("Saved uploaded file via MediaStore: $uri")
-            uri
-        } else {
-            @Suppress("DEPRECATION")
-            val dst = File(getExternalStoragePublicDirectory(DIRECTORY_DOWNLOADS), filename)
-            if (dst.exists()) {
-                throw FileExistsException()
-            }
-            FileInputStream(src).use { ins ->
-                FileOutputStream(dst).use { out ->
+        val resolver = context.contentResolver
+        val values = ContentValues().apply {
+            put(MediaStore.Downloads.DISPLAY_NAME, filename)
+            put(MediaStore.Downloads.MIME_TYPE, mimeType)
+            put(MediaStore.Downloads.RELATIVE_PATH, DIRECTORY_DOWNLOADS)
+            put(MediaStore.Downloads.IS_PENDING, 1)
+        }
+        val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+            ?: throw IOException("Failed to create MediaStore entry for $filename")
+        try {
+            resolver.openOutputStream(uri)?.use { out ->
+                FileInputStream(src).use { ins ->
                     ins.copyTo(out, bufferSize = 65536)
                 }
-            }
-            MyLog.i("Saved uploaded file: ${dst.absolutePath}")
-            FileProvider.getUriForFile(
-                context,
-                "com.jim.sharetocomputer.provider",
-                File(dst.absolutePath)
-            )
+            } ?: throw IOException("Failed to open output stream for $uri")
+            values.clear()
+            values.put(MediaStore.Downloads.IS_PENDING, 0)
+            resolver.update(uri, values, null, null)
+        } catch (e: IOException) {
+            resolver.delete(uri, null, null)
+            throw e
         }
+        MyLog.i("Saved uploaded file via MediaStore: $uri")
+        return uri
     }
 
     private fun resolveMimeType(filename: String): String {
@@ -190,16 +171,14 @@ class WebServerReceive(val context: Context, port: Int) : WebServer(port) {
 
     private fun createSuccessNotification(uri: Uri, mimeType: String) {
         val notificationManager: NotificationManagerCompat = NotificationManagerCompat.from(context)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val name = context.getString(R.string.channel_name)
-            val descriptionText = context.getString(R.string.channel_description)
-            val importance = NotificationManager.IMPORTANCE_DEFAULT
-            val channel = NotificationChannel(Application.CHANNEL_ID, name, importance).apply {
-                description = descriptionText
-            }
-            // Register the channel with the system
-            notificationManager.createNotificationChannel(channel)
+        val name = context.getString(R.string.channel_name)
+        val descriptionText = context.getString(R.string.channel_description)
+        val importance = NotificationManager.IMPORTANCE_DEFAULT
+        val channel = NotificationChannel(Application.CHANNEL_ID, name, importance).apply {
+            description = descriptionText
         }
+        // Register the channel with the system
+        notificationManager.createNotificationChannel(channel)
         val openFileIntent = Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(uri, mimeType)
             flags = Intent.FLAG_GRANT_READ_URI_PERMISSION

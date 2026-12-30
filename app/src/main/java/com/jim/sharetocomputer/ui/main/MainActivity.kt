@@ -17,56 +17,75 @@
  */
 package com.jim.sharetocomputer.ui.main
 
-import android.Manifest
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
-import androidx.appcompat.app.AppCompatActivity
-import androidx.core.app.ActivityCompat
-import androidx.databinding.DataBindingUtil
-import androidx.navigation.NavController
-import androidx.navigation.fragment.NavHostFragment
-import com.jim.sharetocomputer.R
-import com.jim.sharetocomputer.ShareRequest
-import com.jim.sharetocomputer.databinding.ActivityMainBinding
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.core.content.IntentCompat
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import com.jim.sharetocomputer.ShareServerService
+import com.jim.sharetocomputer.data.SharedItemsRepository
+import com.jim.sharetocomputer.ext.isOnWifi
 import com.jim.sharetocomputer.logging.MyLog
+import com.jim.sharetocomputer.ui.hub.AboutScreen
+import com.jim.sharetocomputer.ui.hub.HubScreen
+import com.jim.sharetocomputer.ui.hub.SettingsScreen
+import com.jim.sharetocomputer.ui.theme.ShareToComputerTheme
+import org.koin.android.ext.android.inject
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : ComponentActivity() {
 
-    private lateinit var navController: NavController
+    private val repository: SharedItemsRepository by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         MyLog.i("onCreate")
-        DataBindingUtil.setContentView<ActivityMainBinding>(
-            this,
-            R.layout.activity_main
-        )
+        enableEdgeToEdge()
 
-        val request: ShareRequest? = intent.generateShareRequest()
-        val bundle = if (request != null) {
-            MainFragment.createBundle(request)
-        } else {
-            Bundle()
+        if (savedInstanceState == null) {
+            handleShareIntent(intent)
         }
-        val navHostFragment =
-            supportFragmentManager.findFragmentById(R.id.main_nav_fragment) as NavHostFragment
-        navController = navHostFragment.navController
-        navController.setGraph(R.navigation.nav_main, bundle)
 
-        if (checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
-            || checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
-        ) {
-            ActivityCompat.requestPermissions(
-                this,
-                arrayOf(
-                    Manifest.permission.WRITE_EXTERNAL_STORAGE,
-                    Manifest.permission.READ_EXTERNAL_STORAGE
-                ),
-                1
-            )
+        setContent {
+            ShareToComputerTheme {
+                val navController = rememberNavController()
+                NavHost(
+                    navController = navController,
+                    startDestination = ROUTE_HUB
+                ) {
+                    composable(ROUTE_HUB) {
+                        HubScreen(
+                            onOpenSettings = {
+                                navController.navigate(ROUTE_SETTINGS)
+                            }
+                        )
+                    }
+                    composable(ROUTE_SETTINGS) {
+                        SettingsScreen(
+                            onBack = { navController.popBackStack() },
+                            onOpenAbout = {
+                                navController.navigate(ROUTE_ABOUT)
+                            }
+                        )
+                    }
+                    composable(ROUTE_ABOUT) {
+                        AboutScreen(
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+                }
+            }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleShareIntent(intent)
     }
 
     override fun onDestroy() {
@@ -74,24 +93,51 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
-    private fun Intent.generateShareRequest(): ShareRequest? {
-        if (action == Intent.ACTION_SEND && type?.startsWith("text") == true) {
-            return ShareRequest.ShareRequestText(getStringExtra(Intent.EXTRA_TEXT) ?: "")
-        } else if (action == Intent.ACTION_SEND) {
-            getParcelableExtra<Uri>(Intent.EXTRA_STREAM)?.let { uri ->
-                return ShareRequest.ShareRequestSingleFile(uri)
+    private fun handleShareIntent(intent: Intent?) {
+        if (intent == null) return
+        val action = intent.action
+        val type = intent.type
+        var addedSomething = false
+
+        when {
+            action == Intent.ACTION_SEND && type?.startsWith("text") == true -> {
+                val text = intent.getStringExtra(Intent.EXTRA_TEXT)
+                if (!text.isNullOrBlank()) {
+                    repository.addText(text)
+                    addedSomething = true
+                }
             }
-        } else if (action == Intent.ACTION_SEND_MULTIPLE) {
-            getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)?.let { uris ->
-                return ShareRequest.ShareRequestMultipleFile(uris)
+            action == Intent.ACTION_SEND -> {
+                val uri = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+                if (uri != null) {
+                    repository.addFiles(listOf(uri))
+                    addedSomething = true
+                }
             }
-        } else {
-            MyLog.w("Unknown action: $action|$type")
+            action == Intent.ACTION_SEND_MULTIPLE -> {
+                val uris = IntentCompat.getParcelableArrayListExtra(
+                    intent,
+                    Intent.EXTRA_STREAM,
+                    Uri::class.java
+                )
+                if (!uris.isNullOrEmpty()) {
+                    repository.addFiles(uris)
+                    addedSomething = true
+                }
+            }
+            action != null && action != Intent.ACTION_MAIN -> {
+                MyLog.w("Unknown action: $action|$type")
+            }
         }
-        return null
+
+        if (addedSomething && !ShareServerService.isRunning.value && isOnWifi()) {
+            ShareServerService.start(this)
+        }
     }
 
-    override fun onSupportNavigateUp(): Boolean {
-        return navController.navigateUp() || super.onSupportNavigateUp()
+    companion object {
+        private const val ROUTE_HUB = "hub"
+        private const val ROUTE_SETTINGS = "settings"
+        private const val ROUTE_ABOUT = "about"
     }
 }

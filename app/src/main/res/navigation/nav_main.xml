@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/nav_main"
     app:startDestination="@id/fragment_main"
-    tools:ignore="UnusedNavigation">
+    tools:ignore="UnusedNavigation,UnusedResources">
 
     <fragment
         android:id="@+id/fragment_main"

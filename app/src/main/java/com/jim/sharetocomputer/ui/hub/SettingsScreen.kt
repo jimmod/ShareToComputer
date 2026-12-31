@@ -379,7 +379,7 @@ private fun sendFeedbackEmail(context: Context) {
             if (logFile.exists()) {
                 val logFileUri = FileProvider.getUriForFile(
                     context,
-                    "com.jim.sharetocomputer.provider",
+                    "${context.packageName}.provider",
                     logFile
                 )
                 putExtra(Intent.EXTRA_STREAM, logFileUri)

@@ -35,6 +35,7 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import com.jim.sharetocomputer.data.AppPreferences
 import com.jim.sharetocomputer.data.SharedItemsRepository
 import com.jim.sharetocomputer.ext.getIp
 import com.jim.sharetocomputer.ext.isOnWifi
@@ -50,6 +51,7 @@ import java.net.ServerSocket
 class ShareServerService : Service() {
 
     private val repository: SharedItemsRepository by inject()
+    private val appPreferences: AppPreferences by inject()
     private var webServer: UnifiedWebServer? = null
 
     private val wifiListener = object : BroadcastReceiver() {
@@ -80,14 +82,24 @@ class ShareServerService : Service() {
         MyLog.i("ShareServerService onStartCommand")
         if (webServer == null) {
             try {
-                val freePort = findFreePort()
-                _port.value = freePort
-                _ipAddress.value = getIp()
-                webServer = UnifiedWebServer(this, repository, freePort).also {
+                val requestedCustomPort = appPreferences.customPort.value
+                val validCustomPort = requestedCustomPort in AppPreferences.MIN_CUSTOM_PORT..AppPreferences.MAX_CUSTOM_PORT
+                val candidatePort = selectPort(if (validCustomPort) requestedCustomPort else 0)
+                val server = UnifiedWebServer(this, repository, candidatePort, appPreferences).also {
                     it.start()
                 }
+                val boundPort = server.listeningPort
+                webServer = server
+                _port.value = boundPort
+                _portFallbackMessage.value = if (validCustomPort && boundPort != requestedCustomPort) {
+                    "Port $requestedCustomPort is in use — using $boundPort instead"
+                } else {
+                    null
+                }
+                _ipAddress.value = getIp()
             } catch (e: IOException) {
                 MyLog.e("Failed to start UnifiedWebServer", e)
+                _portFallbackMessage.value = null
                 startForeground(NOTIFICATION_ID, createNotification())
                 stopSelf()
                 return START_NOT_STICKY
@@ -99,24 +111,41 @@ class ShareServerService : Service() {
         return START_STICKY
     }
 
-    private fun findFreePort(): Int {
-        for (candidate in 8080..8100) {
-            var socket: ServerSocket? = null
+    private fun selectPort(customPort: Int): Int {
+        if (customPort in AppPreferences.MIN_CUSTOM_PORT..AppPreferences.MAX_CUSTOM_PORT) {
+            if (isPortAvailable(customPort)) {
+                MyLog.i("Using custom port: $customPort")
+                return customPort
+            }
+            MyLog.w("Custom port $customPort is in use; falling back to automatic port")
+        }
+        return findFreePort()
+    }
+
+    private fun isPortAvailable(port: Int): Boolean {
+        var socket: ServerSocket? = null
+        return try {
+            socket = ServerSocket(port)
+            true
+        } catch (_: IOException) {
+            false
+        } finally {
             try {
-                socket = ServerSocket(candidate)
-                MyLog.i("free port: $candidate")
-                return candidate
+                socket?.close()
             } catch (_: IOException) {
-                continue
-            } finally {
-                try {
-                    socket?.close()
-                } catch (_: IOException) {
-                }
             }
         }
-        MyLog.e("no free port found")
-        throw IOException("no free port found")
+    }
+
+    private fun findFreePort(): Int {
+        for (candidate in 8080..8100) {
+            if (isPortAvailable(candidate)) {
+                MyLog.i("free port: $candidate")
+                return candidate
+            }
+        }
+        MyLog.w("No free port in 8080..8100; using ephemeral port")
+        return 0
     }
 
     private fun updateNotification() {
@@ -163,6 +192,7 @@ class ShareServerService : Service() {
         webServer?.stop()
         webServer = null
         _isRunning.value = false
+        _portFallbackMessage.value = null
         super.onDestroy()
     }
 
@@ -179,6 +209,9 @@ class ShareServerService : Service() {
 
         private val _ipAddress = MutableStateFlow("0.0.0.0")
         val ipAddress: StateFlow<String> = _ipAddress.asStateFlow()
+
+        private val _portFallbackMessage = MutableStateFlow<String?>(null)
+        val portFallbackMessage: StateFlow<String?> = _portFallbackMessage.asStateFlow()
 
         fun start(context: Context) {
             ContextCompat.startForegroundService(

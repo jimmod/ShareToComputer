@@ -18,35 +18,50 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Router
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jim.sharetocomputer.Application
 import com.jim.sharetocomputer.R
+import com.jim.sharetocomputer.data.AppPreferences
 import com.jim.sharetocomputer.ext.getAppVersionCode
 import com.jim.sharetocomputer.ext.getAppVersionName
 import com.jim.sharetocomputer.ext.getIp
@@ -56,6 +71,7 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
+import org.koin.compose.koinInject
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,6 +80,15 @@ fun SettingsScreen(
     onOpenAbout: () -> Unit
 ) {
     val context = LocalContext.current
+    val appPreferences: AppPreferences = koinInject()
+    val customPort by appPreferences.customPort.collectAsStateWithLifecycle()
+    var showPortDialog by rememberSaveable { mutableStateOf(false) }
+
+    val portSubtitle = if (customPort == 0) {
+        "Automatic (8080–8100)"
+    } else {
+        "Port $customPort (falls back if busy)"
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -97,6 +122,12 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             SettingsCardItem(
+                icon = Icons.Rounded.Router,
+                title = "Server Port",
+                subtitle = portSubtitle,
+                onClick = { showPortDialog = true }
+            )
+            SettingsCardItem(
                 icon = Icons.Rounded.Download,
                 title = "Download log",
                 subtitle = "Copy mylog.log to your Downloads folder",
@@ -116,6 +147,124 @@ fun SettingsScreen(
             )
         }
     }
+
+    if (showPortDialog) {
+        ServerPortDialog(
+            currentPort = customPort,
+            onDismiss = { showPortDialog = false },
+            onSave = { port ->
+                appPreferences.setCustomPort(port)
+                showPortDialog = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun ServerPortDialog(
+    currentPort: Int,
+    onDismiss: () -> Unit,
+    onSave: (Int) -> Unit
+) {
+    var useCustom by rememberSaveable(currentPort) { mutableStateOf(currentPort != 0) }
+    var portInput by rememberSaveable(currentPort) {
+        mutableStateOf(if (currentPort in 1024..65535) currentPort.toString() else "8080")
+    }
+
+    val parsedPort = portInput.toIntOrNull()
+    val isCustomPortValid = parsedPort != null && parsedPort in 1024..65535
+    val canSave = !useCustom || isCustomPortValid
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(24.dp),
+        containerColor = MaterialTheme.colorScheme.surface,
+        title = {
+            Text(
+                text = "Server Port",
+                fontWeight = FontWeight.SemiBold
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { useCustom = false }
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(
+                        selected = !useCustom,
+                        onClick = { useCustom = false }
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Automatic (8080–8100)",
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { useCustom = true }
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(
+                        selected = useCustom,
+                        onClick = { useCustom = true }
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Custom port",
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                }
+
+                if (useCustom) {
+                    OutlinedTextField(
+                        value = portInput,
+                        onValueChange = { input ->
+                            portInput = input.filter { it.isDigit() }.take(5)
+                        },
+                        label = { Text("Port (1024–65535)") },
+                        singleLine = true,
+                        isError = !isCustomPortValid,
+                        supportingText = {
+                            if (!isCustomPortValid) {
+                                Text("Enter a port between 1024 and 65535")
+                            }
+                        },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
+                Text(
+                    text = "If the chosen port is busy, an available port will be used automatically.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onSave(if (useCustom && parsedPort != null) parsedPort else 0) },
+                enabled = canSave,
+                shape = CircleShape
+            ) {
+                Text("Save")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
 }
 
 @Composable

@@ -6,10 +6,12 @@ import android.provider.MediaStore
 import androidx.test.core.app.ApplicationProvider
 import com.google.gson.Gson
 import com.jim.sharetocomputer.ShareInfo
+import com.jim.sharetocomputer.data.AppPreferences
 import com.jim.sharetocomputer.data.SharedItemsRepository
 import com.jim.sharetocomputer.data.SharedItemsSnapshotDto
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -22,6 +24,7 @@ import java.io.BufferedOutputStream
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileOutputStream
+import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.zip.ZipFile
@@ -30,6 +33,7 @@ import java.util.zip.ZipFile
 class UnifiedWebServerTest {
 
     private lateinit var application: Application
+    private lateinit var appPreferences: AppPreferences
     private lateinit var repository: SharedItemsRepository
     private lateinit var webServer: UnifiedWebServer
 
@@ -39,8 +43,12 @@ class UnifiedWebServerTest {
     @Before
     fun setup() {
         application = ApplicationProvider.getApplicationContext()
+        appPreferences = AppPreferences(application)
+        appPreferences.setPasscode(false, "")
+        appPreferences.setAutoShareUploads(false)
+        appPreferences.setCustomPort(0)
         repository = SharedItemsRepository(application)
-        webServer = UnifiedWebServer(application, repository, 0)
+        webServer = UnifiedWebServer(application, repository, 0, appPreferences)
         webServer.start()
     }
 
@@ -167,14 +175,139 @@ class UnifiedWebServerTest {
         assertEquals(405, code)
     }
 
-    private fun openGet(url: String): HttpURLConnection {
+    @Test
+    fun item_endpoint_inline_vs_attachment() {
+        val uri = Uri.parse(MediaStore.Images.Media.EXTERNAL_CONTENT_URI.toString() + "/303")
+        val data = "inline preview payload".toByteArray(Charsets.UTF_8)
+        Shadows.shadowOf(application.contentResolver)
+            .registerInputStream(uri, ByteArrayInputStream(data))
+
+        repository.addFiles(listOf(uri))
+        val item = repository.state.value.items.first()
+
+        val defaultCon = openGet("$baseUrl/item/${item.id}")
+        assertEquals(200, defaultCon.responseCode)
+        val defaultDisposition = defaultCon.getHeaderField("Content-Disposition")
+        assertNotNull(defaultDisposition)
+        assertTrue(defaultDisposition!!.startsWith("attachment;"))
+        defaultCon.inputStream.close()
+
+        val inlineCon = openGet("$baseUrl/item/${item.id}?inline=1")
+        assertEquals(200, inlineCon.responseCode)
+        val inlineDisposition = inlineCon.getHeaderField("Content-Disposition")
+        assertNotNull(inlineDisposition)
+        assertTrue(inlineDisposition!!.startsWith("inline;"))
+        inlineCon.inputStream.close()
+    }
+
+    @Test
+    fun passcode_auth_status_unlock_and_protected_endpoints() {
+        // Initially unlocked
+        val (openStatusCode, openStatusBody) = httpGet("$baseUrl/api/auth/status")
+        assertEquals(200, openStatusCode)
+        val openStatus = Gson().fromJson(String(openStatusBody!!, Charsets.UTF_8), Map::class.java)
+        assertEquals(false, openStatus["required"])
+        assertEquals(true, openStatus["authenticated"])
+
+        // Enable passcode
+        appPreferences.setPasscode(true, "1234")
+        repository.addText("Secret note")
+        val item = repository.state.value.items.first()
+
+        val (lockedStatusCode, lockedStatusBody) = httpGet("$baseUrl/api/auth/status")
+        assertEquals(200, lockedStatusCode)
+        val lockedStatus = Gson().fromJson(String(lockedStatusBody!!, Charsets.UTF_8), Map::class.java)
+        assertEquals(true, lockedStatus["required"])
+        assertEquals(false, lockedStatus["authenticated"])
+
+        // Protected endpoints return 401 when unauthenticated
+        assertEquals(401, httpGet("$baseUrl/api/items").first)
+        assertEquals(401, httpGet("$baseUrl/api/zip").first)
+        assertEquals(401, httpGet("$baseUrl/item/${item.id}").first)
+        assertEquals(401, httpPostJson("$baseUrl/api/text", """{"text":"hi"}""").code)
+
+        // Wrong passcode returns 401
+        val wrongResp = httpPostJson("$baseUrl/api/auth", """{"code":"9999"}""")
+        assertEquals(401, wrongResp.code)
+
+        // Correct passcode returns 200 and sets stc_session cookie
+        val okResp = httpPostJson("$baseUrl/api/auth", """{"code":"1234"}""")
+        assertEquals(200, okResp.code)
+        val setCookie = okResp.setCookie
+        assertNotNull(setCookie)
+        assertTrue(setCookie!!.contains("stc_session="))
+        val sessionCookie = setCookie.substringBefore(";")
+
+        // With valid session cookie, auth status reports authenticated and protected endpoints succeed
+        val (authStatusCode, authStatusBody) = httpGet("$baseUrl/api/auth/status", cookie = sessionCookie)
+        assertEquals(200, authStatusCode)
+        val authStatus = Gson().fromJson(String(authStatusBody!!, Charsets.UTF_8), Map::class.java)
+        assertEquals(true, authStatus["required"])
+        assertEquals(true, authStatus["authenticated"])
+
+        val (itemsCode, _) = httpGet("$baseUrl/api/items", cookie = sessionCookie)
+        assertEquals(200, itemsCode)
+
+        val (itemCode, _) = httpGet("$baseUrl/item/${item.id}", cookie = sessionCookie)
+        assertEquals(200, itemCode)
+
+        val textResp = httpPostJson("$baseUrl/api/text", """{"text":"from auth browser"}""", cookie = sessionCookie)
+        assertEquals(200, textResp.code)
+        assertFalse(repository.state.value.items.isEmpty())
+
+        // Changing passcode invalidates existing session token
+        appPreferences.setPasscode(true, "5678")
+        assertEquals(401, httpGet("$baseUrl/api/items", cookie = sessionCookie).first)
+    }
+
+    @Test
+    fun api_text_adds_from_upload_item_and_validates_input() {
+        val emptyResp = httpPostJson("$baseUrl/api/text", """{"text":"   "}""")
+        assertEquals(400, emptyResp.code)
+
+        val oversized = "a".repeat(65537)
+        val bigResp = httpPostJson("$baseUrl/api/text", Gson().toJson(mapOf("text" to oversized)))
+        assertEquals(400, bigResp.code)
+
+        val okResp = httpPostJson("$baseUrl/api/text", """{"text":"https://example.com"}""")
+        assertEquals(200, okResp.code)
+
+        val items = repository.state.value.items
+        assertEquals(1, items.size)
+        assertEquals("https://example.com", items[0].text)
+        assertTrue(items[0].fromUpload)
+    }
+
+    private data class PostResponse(val code: Int, val body: String, val setCookie: String?)
+
+    private fun httpPostJson(url: String, json: String, cookie: String? = null): PostResponse {
+        val con = (URL(url).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            doOutput = true
+            setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            if (cookie != null) {
+                setRequestProperty("Cookie", cookie)
+            }
+        }
+        OutputStreamWriter(con.outputStream, Charsets.UTF_8).use { it.write(json) }
+        val code = con.responseCode
+        val stream = if (code in 200..299) con.inputStream else con.errorStream
+        val body = stream?.use { it.readBytes().toString(Charsets.UTF_8) } ?: ""
+        val setCookie = con.getHeaderField("Set-Cookie")
+        return PostResponse(code, body, setCookie)
+    }
+
+    private fun openGet(url: String, cookie: String? = null): HttpURLConnection {
         return (URL(url).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
+            if (cookie != null) {
+                setRequestProperty("Cookie", cookie)
+            }
         }
     }
 
-    private fun httpGet(url: String): Pair<Int, ByteArray?> {
-        val con = openGet(url)
+    private fun httpGet(url: String, cookie: String? = null): Pair<Int, ByteArray?> {
+        val con = openGet(url, cookie)
         val code = con.responseCode
         val content = try {
             BufferedInputStream(con.inputStream).use { it.readBytes() }

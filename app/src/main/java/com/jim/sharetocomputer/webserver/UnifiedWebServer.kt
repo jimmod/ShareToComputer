@@ -39,6 +39,7 @@ import com.google.gson.Gson
 import com.jim.sharetocomputer.Application
 import com.jim.sharetocomputer.FileInfo
 import com.jim.sharetocomputer.R
+import com.jim.sharetocomputer.data.AppPreferences
 import com.jim.sharetocomputer.data.ReceivedItem
 import com.jim.sharetocomputer.data.ShareItem
 import com.jim.sharetocomputer.data.ShareItemType
@@ -59,8 +60,12 @@ import java.io.OutputStream
 import java.io.PipedInputStream
 import java.io.PipedOutputStream
 import java.net.URLDecoder
+import java.net.URLEncoder
+import java.security.MessageDigest
+import java.security.SecureRandom
 import java.util.Locale
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.zip.Deflater
 import java.util.zip.ZipEntry
@@ -69,13 +74,18 @@ import java.util.zip.ZipOutputStream
 class UnifiedWebServer(
     private val context: Context,
     private val repository: SharedItemsRepository,
-    port: Int
+    port: Int,
+    private val appPreferences: AppPreferences? = null
 ) : WebServer(port) {
 
     private val gson = Gson()
     private val serverScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val sessionTokens = ConcurrentHashMap.newKeySet<String>()
+    private val secureRandom = SecureRandom()
+    private var lastPasscodeState: Pair<Boolean, String>? = null
 
     override fun stop() {
+        sessionTokens.clear()
         serverScope.cancel()
         super.stop()
     }
@@ -92,12 +102,35 @@ class UnifiedWebServer(
         MyLog.i("Incoming http request from ${session.remoteIpAddress}(${session.remoteHostName}) to ${session.method} $uri")
         notifyAccess()
 
-        if (uri == "/") {
+        // Public endpoints (needed before passcode unlock)
+        if (uri == "/" || uri == "/index.html") {
             return indexResponse()
         }
         if (uri == "/favicon.ico") {
             return faviconResponse(context)
         }
+        if (uri == "/logo.png") {
+            return logoResponse()
+        }
+        if (uri == "/api/auth/status") {
+            return authStatusResponse(session)
+        }
+        if (uri == "/api/auth") {
+            return handleAuth(session)
+        }
+
+        // Protected endpoints
+        if (!isAuthenticated(session)) {
+            return jsonResponse(
+                Response.Status.UNAUTHORIZED,
+                mapOf("error" to "Passcode required")
+            ).apply {
+                if (session.method == Method.POST || session.method == Method.PUT) {
+                    addHeader("Connection", "close")
+                }
+            }
+        }
+
         if (uri == "/api/items") {
             return itemsApiResponse()
         }
@@ -107,14 +140,19 @@ class UnifiedWebServer(
         if (uri == "/api/upload") {
             return handleUpload(session)
         }
+        if (uri == "/api/text") {
+            return handleTextUpload(session)
+        }
+        val inline = session.parameters["inline"]?.firstOrNull() == "1"
+        ITEM_ID_REGEX.matchEntire(uri)?.let { match ->
+            val rawId = match.groupValues[1]
+            val id = decodePathSegment(rawId)
+            return downloadByIdResponse(id, inline)
+        }
         ITEM_DOWNLOAD_REGEX.matchEntire(uri)?.let { match ->
             val rawId = match.groupValues[1]
-            val id = try {
-                URLDecoder.decode(rawId, "UTF-8")
-            } catch (e: Exception) {
-                rawId
-            }
-            return downloadByIdResponse(id)
+            val id = decodePathSegment(rawId)
+            return downloadByIdResponse(id, inline)
         }
         if (uri == "/info") {
             val items = repository.state.value.items
@@ -126,10 +164,172 @@ class UnifiedWebServer(
             if (index == null || index < 0 || index >= items.size) {
                 return notFoundResponse()
             }
-            return downloadItemResponse(items[index])
+            return downloadItemResponse(items[index], inline)
         }
 
         return notFoundResponse()
+    }
+
+    private fun decodePathSegment(raw: String): String {
+        return try {
+            URLDecoder.decode(raw, "UTF-8")
+        } catch (_: Exception) {
+            raw
+        }
+    }
+
+    private fun isAuthRequired(): Boolean {
+        synchronized(sessionTokens) {
+            val enabled = appPreferences?.passcodeEnabled?.value == true
+            val code = appPreferences?.passcode?.value.orEmpty()
+            val required = enabled && code.isNotEmpty()
+            val currentState = required to code
+            if (lastPasscodeState != currentState) {
+                sessionTokens.clear()
+                lastPasscodeState = currentState
+            }
+            return required
+        }
+    }
+
+    private fun isAuthenticated(session: IHTTPSession): Boolean {
+        if (!isAuthRequired()) return true
+        val token = session.cookies.read(SESSION_COOKIE_NAME) ?: return false
+        return sessionTokens.contains(token)
+    }
+
+    private fun authStatusResponse(session: IHTTPSession): Response {
+        val required = isAuthRequired()
+        val authenticated = if (required) isAuthenticated(session) else true
+        return jsonResponse(
+            Response.Status.OK,
+            mapOf("required" to required, "authenticated" to authenticated)
+        )
+    }
+
+    private fun handleAuth(session: IHTTPSession): Response {
+        if (session.method != Method.POST) {
+            return jsonResponse(
+                Response.Status.METHOD_NOT_ALLOWED,
+                mapOf("error" to "HTTP POST ONLY")
+            )
+        }
+        if (!isAuthRequired()) {
+            return jsonResponse(Response.Status.OK, mapOf("ok" to true))
+        }
+
+        val files = HashMap<String, String>()
+        try {
+            session.parseBody(files)
+        } catch (e: Exception) {
+            MyLog.e("Error parsing auth body", e)
+            return jsonResponse(
+                Response.Status.BAD_REQUEST,
+                mapOf("ok" to false, "error" to "Invalid request body")
+            )
+        }
+
+        val submittedCode = extractBodyField(files, session.parameters, "code") ?: ""
+        val expectedCode = appPreferences?.passcode?.value.orEmpty()
+        val matched = MessageDigest.isEqual(
+            submittedCode.toByteArray(Charsets.UTF_8),
+            expectedCode.toByteArray(Charsets.UTF_8)
+        )
+
+        if (!matched) {
+            return jsonResponse(
+                Response.Status.UNAUTHORIZED,
+                mapOf("ok" to false, "error" to "Invalid passcode")
+            )
+        }
+
+        val token = generateSessionToken()
+        sessionTokens.add(token)
+        return jsonResponse(Response.Status.OK, mapOf("ok" to true)).apply {
+            addHeader("Set-Cookie", "$SESSION_COOKIE_NAME=$token; HttpOnly; SameSite=Strict; Path=/")
+        }
+    }
+
+    private fun handleTextUpload(session: IHTTPSession): Response {
+        if (session.method != Method.POST) {
+            return jsonResponse(
+                Response.Status.METHOD_NOT_ALLOWED,
+                mapOf("error" to "HTTP POST ONLY")
+            )
+        }
+
+        val files = HashMap<String, String>()
+        try {
+            session.parseBody(files)
+        } catch (e: Exception) {
+            MyLog.e("Error parsing text upload body", e)
+            return jsonResponse(
+                Response.Status.BAD_REQUEST,
+                mapOf("error" to "Invalid request body")
+            )
+        }
+
+        val rawText = extractBodyField(files, session.parameters, "text")
+        val trimmed = rawText?.trim().orEmpty()
+        if (trimmed.isEmpty()) {
+            return jsonResponse(
+                Response.Status.BAD_REQUEST,
+                mapOf("error" to "Text is required")
+            )
+        }
+        if (trimmed.length > MAX_TEXT_LENGTH) {
+            return jsonResponse(
+                Response.Status.BAD_REQUEST,
+                mapOf("error" to "Text exceeds maximum length")
+            )
+        }
+
+        repository.addText(trimmed, fromUpload = true)
+        return jsonResponse(Response.Status.OK, mapOf("ok" to true))
+    }
+
+    private fun extractBodyField(
+        files: Map<String, String>,
+        params: Map<String, List<String>>,
+        field: String
+    ): String? {
+        val postData = files["postData"]?.trim()
+        if (!postData.isNullOrEmpty() && postData.startsWith("{")) {
+            try {
+                @Suppress("UNCHECKED_CAST")
+                val map = gson.fromJson(postData, Map::class.java) as? Map<String, Any?>
+                val value = map?.get(field)
+                if (value is String) return value
+            } catch (e: Exception) {
+                MyLog.w("Failed to parse JSON body for field $field", e)
+            }
+        }
+        return params[field]?.firstOrNull()
+    }
+
+    private fun generateSessionToken(): String {
+        val bytes = ByteArray(32)
+        secureRandom.nextBytes(bytes)
+        val sb = StringBuilder(bytes.size * 2)
+        for (b in bytes) {
+            sb.append(String.format(Locale.US, "%02x", b))
+        }
+        return sb.toString()
+    }
+
+    private fun logoResponse(): Response {
+        return try {
+            val bytes = context.assets.open("web/logo.png").use { it.readBytes() }
+            newFixedLengthResponse(
+                Response.Status.OK,
+                "image/png",
+                InputStreamNotifyWebServer(ByteArrayInputStream(bytes), this),
+                bytes.size.toLong()
+            )
+        } catch (e: IOException) {
+            MyLog.w("web/logo.png not found", e)
+            notFoundResponse()
+        }
     }
 
     private fun indexResponse(): Response {
@@ -157,12 +357,12 @@ class UnifiedWebServer(
         )
     }
 
-    private fun downloadByIdResponse(id: String): Response {
+    private fun downloadByIdResponse(id: String, inline: Boolean = false): Response {
         val item = repository.findItem(id) ?: return notFoundResponse()
-        return downloadItemResponse(item)
+        return downloadItemResponse(item, inline)
     }
 
-    private fun downloadItemResponse(item: ShareItem): Response {
+    private fun downloadItemResponse(item: ShareItem, inline: Boolean = false): Response {
         return when (item.type) {
             ShareItemType.TEXT -> {
                 val bytes = (item.text ?: "").toByteArray(Charsets.UTF_8)
@@ -172,7 +372,7 @@ class UnifiedWebServer(
                     InputStreamNotifyWebServer(ByteArrayInputStream(bytes), this),
                     bytes.size.toLong()
                 ).apply {
-                    addHeader("Content-Disposition", contentDisposition("${item.name}.txt"))
+                    addHeader("Content-Disposition", contentDispositionHeader("${item.name}.txt", inline))
                 }
             }
 
@@ -202,10 +402,17 @@ class UnifiedWebServer(
                     InputStreamNotifyWebServer(fis, this),
                     contentLength
                 ).apply {
-                    addHeader("Content-Disposition", contentDisposition(item.name))
+                    addHeader("Content-Disposition", contentDispositionHeader(item.name, inline))
                 }
             }
         }
+    }
+
+    private fun contentDispositionHeader(filename: String, inline: Boolean = false): String {
+        val disposition = if (inline) "inline" else "attachment"
+        val safeAscii = filename.replace(Regex("[^\\x20-\\x7E]"), "_").replace("\"", "_")
+        val encoded = URLEncoder.encode(filename, "UTF-8").replace("+", "%20")
+        return "$disposition; filename=\"$safeAscii\"; filename*=UTF-8''$encoded"
     }
 
     private fun zipResponse(): Response {
@@ -326,6 +533,15 @@ class UnifiedWebServer(
                 uri = savedResult.uri
             )
             repository.addReceived(receivedItem)
+            if (appPreferences?.autoShareUploads?.value == true) {
+                repository.addFile(
+                    uri = savedResult.uri,
+                    name = savedResult.displayName,
+                    size = receivedItem.size,
+                    mimeType = mimeType,
+                    fromUpload = true
+                )
+            }
             postReceivedNotification(receivedItem)
 
             savedList.add(
@@ -533,11 +749,14 @@ class UnifiedWebServer(
     }
 
     companion object {
+        private val ITEM_ID_REGEX = Regex("^/item/([^/]+)$")
         private val ITEM_DOWNLOAD_REGEX = Regex("^/api/items/([^/]+)/download$")
         private val INDEX_REGEX = Regex("^/[0-9]+$")
         private val TRAILING_DIGITS_REGEX = Regex("^(.+?)([0-9]+)$")
         private const val COPY_BUFFER_SIZE = 65536
         private const val ZIP_BUFFER_SIZE = 65536
+        private const val MAX_TEXT_LENGTH = 65536
+        private const val SESSION_COOKIE_NAME = "stc_session"
         private val notificationIdGenerator = AtomicInteger(5000)
     }
 }

@@ -38,6 +38,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.InsertDriveFile
 import androidx.compose.material.icons.rounded.Add
@@ -49,12 +50,17 @@ import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.QrCodeScanner
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.TextFields
+import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material.icons.rounded.VideoFile
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -95,10 +101,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -110,6 +118,7 @@ import com.jim.sharetocomputer.Application
 import com.jim.sharetocomputer.DownloadService
 import com.jim.sharetocomputer.QrCodeInfo
 import com.jim.sharetocomputer.R
+import com.jim.sharetocomputer.data.AppPreferences
 import com.jim.sharetocomputer.data.ReceivedItem
 import com.jim.sharetocomputer.data.ShareItem
 import com.jim.sharetocomputer.data.ShareItemType
@@ -118,6 +127,7 @@ import com.jim.sharetocomputer.logging.MyLog
 import com.journeyapps.barcodescanner.BarcodeEncoder
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
+import kotlin.random.Random
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
@@ -128,7 +138,10 @@ fun HubScreen(
 ) {
     val context = LocalContext.current
     val repository: SharedItemsRepository = koinInject()
-    val vm: HubViewModel = viewModel(factory = HubViewModel.factory(context, repository))
+    val appPreferences: AppPreferences = koinInject()
+    val vm: HubViewModel = viewModel(
+        factory = HubViewModel.factory(context, repository, appPreferences)
+    )
 
     val isRunning by vm.isRunning.collectAsStateWithLifecycle()
     val port by vm.port.collectAsStateWithLifecycle()
@@ -137,12 +150,17 @@ fun HubScreen(
     val receivedItems by vm.receivedItems.collectAsStateWithLifecycle()
     val isNetworkAvailable by vm.isNetworkAvailable.collectAsStateWithLifecycle()
     val isHotspot by vm.isHotspot.collectAsStateWithLifecycle()
+    val autoShareUploads by vm.autoShareUploads.collectAsStateWithLifecycle()
+    val passcodeEnabled by vm.passcodeEnabled.collectAsStateWithLifecycle()
+    val passcode by vm.passcode.collectAsStateWithLifecycle()
+    val portFallbackMessage by vm.portFallbackMessage.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
     var showQrCode by rememberSaveable { mutableStateOf(false) }
     var showTextDialog by rememberSaveable { mutableStateOf(false) }
+    var showPasscodeDialog by rememberSaveable { mutableStateOf(false) }
     var showAddMenu by remember { mutableStateOf(false) }
     var hasAskedNotificationPermission by rememberSaveable { mutableStateOf(false) }
 
@@ -308,7 +326,11 @@ fun HubScreen(
                     isHotspot = isHotspot,
                     serverUrl = serverUrl,
                     showQrCode = showQrCode,
+                    autoShareUploads = autoShareUploads,
+                    passcodeEnabled = passcodeEnabled,
                     onToggleServer = ::handleToggleServer,
+                    onToggleAutoShareUploads = { vm.setAutoShareUploads(!autoShareUploads) },
+                    onClickPasscode = { showPasscodeDialog = true },
                     onToggleQrCode = { showQrCode = !showQrCode },
                     onCopyUrl = {
                         copyToClipboard(context, serverUrl)
@@ -317,6 +339,15 @@ fun HubScreen(
                         }
                     }
                 )
+            }
+
+            if (portFallbackMessage != null) {
+                item {
+                    PortFallbackBanner(
+                        message = portFallbackMessage.orEmpty(),
+                        onDismiss = vm::clearPortFallbackMessage
+                    )
+                }
             }
 
             item {
@@ -353,6 +384,14 @@ fun HubScreen(
                 ) { item ->
                     SharedItemCard(
                         item = item,
+                        onOpen = {
+                            val feedback = openSharedItem(context, item)
+                            if (feedback != null) {
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(feedback)
+                                }
+                            }
+                        },
                         onRemove = { vm.removeSharedItem(item.id) }
                     )
                 }
@@ -403,6 +442,22 @@ fun HubScreen(
             }
         )
     }
+
+    if (showPasscodeDialog) {
+        RoomPasscodeDialog(
+            isEnabled = passcodeEnabled,
+            currentCode = passcode,
+            onDismiss = { showPasscodeDialog = false },
+            onSave = { code ->
+                vm.setPasscode(enabled = true, code = code)
+                showPasscodeDialog = false
+            },
+            onDisable = {
+                vm.setPasscode(enabled = false, code = passcode)
+                showPasscodeDialog = false
+            }
+        )
+    }
 }
 
 @Composable
@@ -412,7 +467,11 @@ private fun HeroServerCard(
     isHotspot: Boolean,
     serverUrl: String,
     showQrCode: Boolean,
+    autoShareUploads: Boolean,
+    passcodeEnabled: Boolean,
     onToggleServer: () -> Unit,
+    onToggleAutoShareUploads: () -> Unit,
+    onClickPasscode: () -> Unit,
     onToggleQrCode: () -> Unit,
     onCopyUrl: () -> Unit
 ) {
@@ -539,6 +598,26 @@ private fun HeroServerCard(
                     text = if (isRunning) "Stop Sharing" else "Start Sharing",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
+                )
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                HeroTogglePill(
+                    icon = Icons.Rounded.Upload,
+                    label = "Share uploads",
+                    active = autoShareUploads,
+                    onClick = onToggleAutoShareUploads
+                )
+                HeroTogglePill(
+                    icon = if (passcodeEnabled) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
+                    label = if (passcodeEnabled) "Passcode ••••" else "Passcode",
+                    active = passcodeEnabled,
+                    onClick = onClickPasscode
                 )
             }
 
@@ -848,8 +927,100 @@ private fun EmptySharedCard() {
 }
 
 @Composable
+private fun HeroTogglePill(
+    icon: ImageVector,
+    label: String,
+    active: Boolean,
+    onClick: () -> Unit
+) {
+    val containerColor = if (active) {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+    } else {
+        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+    }
+    val contentColor = if (active) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
+    Surface(
+        shape = CircleShape,
+        color = containerColor,
+        modifier = Modifier
+            .clip(CircleShape)
+            .clickable(onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(15.dp)
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                color = contentColor,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@Composable
+private fun PortFallbackBanner(
+    message: String,
+    onDismiss: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Info,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.size(18.dp)
+            )
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.weight(1f)
+            )
+            IconButton(
+                onClick = onDismiss,
+                modifier = Modifier.size(32.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = "Dismiss",
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun SharedItemCard(
     item: ShareItem,
+    onOpen: () -> Unit,
     onRemove: () -> Unit
 ) {
     val context = LocalContext.current
@@ -861,7 +1032,9 @@ private fun SharedItemCard(
     }
 
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onOpen),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
@@ -898,14 +1071,37 @@ private fun SharedItemCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                if (subtitle.isNotEmpty()) {
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                if (subtitle.isNotEmpty() || item.fromUpload) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        if (subtitle.isNotEmpty()) {
+                            Text(
+                                text = subtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                        }
+                        if (item.fromUpload) {
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.tertiaryContainer
+                            ) {
+                                Text(
+                                    text = "Uploaded",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp)
+                                )
+                            }
+                        }
+                    }
                 }
             }
             IconButton(onClick = onRemove) {
@@ -1022,6 +1218,143 @@ private fun ShareTextDialog(
             }
         }
     )
+}
+
+@Composable
+private fun RoomPasscodeDialog(
+    isEnabled: Boolean,
+    currentCode: String,
+    onDismiss: () -> Unit,
+    onSave: (String) -> Unit,
+    onDisable: () -> Unit
+) {
+    var code by rememberSaveable(isEnabled, currentCode) {
+        mutableStateOf(
+            if (isEnabled && currentCode.isNotBlank()) currentCode else generateRandomPin()
+        )
+    }
+
+    val trimmed = code.trim()
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(24.dp),
+        containerColor = MaterialTheme.colorScheme.surface,
+        title = {
+            Text(
+                text = "Room Passcode",
+                fontWeight = FontWeight.SemiBold
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = code,
+                    onValueChange = { input ->
+                        if (input.length <= 12) {
+                            code = input
+                        }
+                    },
+                    label = { Text("PIN / Passcode") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    textStyle = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.SemiBold
+                    ),
+                    trailingIcon = {
+                        IconButton(onClick = { code = generateRandomPin() }) {
+                            Icon(
+                                imageVector = Icons.Rounded.Refresh,
+                                contentDescription = "Generate random PIN"
+                            )
+                        }
+                    },
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    text = "Locks browser access on shared Wi-Fi",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onSave(trimmed) },
+                enabled = trimmed.isNotEmpty(),
+                shape = CircleShape
+            ) {
+                Text(if (isEnabled) "Update" else "Enable")
+            }
+        },
+        dismissButton = {
+            if (isEnabled) {
+                TextButton(onClick = onDisable) {
+                    Text(
+                        text = "Disable",
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            } else {
+                TextButton(onClick = onDismiss) {
+                    Text("Cancel")
+                }
+            }
+        }
+    )
+}
+
+private fun generateRandomPin(): String {
+    return Random.nextInt(1000, 10000).toString()
+}
+
+private fun openSharedItem(context: Context, item: ShareItem): String? {
+    return when (item.type) {
+        ShareItemType.FILE -> {
+            val uri = item.uri ?: return "No app found to open this file"
+            try {
+                val intent = Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(uri, item.mimeType.ifBlank { "*/*" })
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                context.startActivity(intent)
+                null
+            } catch (e: ActivityNotFoundException) {
+                MyLog.w("No activity found to open $uri", e)
+                "No app found to open this file"
+            } catch (e: Exception) {
+                MyLog.w("Failed to open $uri", e)
+                "No app found to open this file"
+            }
+        }
+
+        ShareItemType.TEXT -> {
+            val trimmed = item.text?.trim().orEmpty()
+            if (trimmed.startsWith("http://", ignoreCase = true) ||
+                trimmed.startsWith("https://", ignoreCase = true)
+            ) {
+                try {
+                    val intent = Intent(Intent.ACTION_VIEW, trimmed.toUri()).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    context.startActivity(intent)
+                    null
+                } catch (e: ActivityNotFoundException) {
+                    MyLog.w("No browser found to open $trimmed", e)
+                    "No app found to open this link"
+                } catch (e: Exception) {
+                    MyLog.w("Failed to open link $trimmed", e)
+                    "No app found to open this link"
+                }
+            } else {
+                copyToClipboard(context, trimmed)
+                "Copied to clipboard"
+            }
+        }
+    }
 }
 
 private fun iconForItem(item: ShareItem): ImageVector {

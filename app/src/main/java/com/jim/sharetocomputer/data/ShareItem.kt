@@ -19,7 +19,8 @@ data class ShareItem(
     val mimeType: String,
     val uri: Uri? = null,
     val text: String? = null,
-    val addedAt: Long = System.currentTimeMillis()
+    val addedAt: Long = System.currentTimeMillis(),
+    val fromUpload: Boolean = false
 ) {
     fun toDto(): ShareItemDto = ShareItemDto(
         id = id,
@@ -28,7 +29,8 @@ data class ShareItem(
         size = size,
         mimeType = mimeType,
         text = text,
-        addedAt = addedAt
+        addedAt = addedAt,
+        fromUpload = fromUpload
     )
 }
 
@@ -46,7 +48,9 @@ data class ShareItemDto(
     @SerializedName("text")
     val text: String? = null,
     @SerializedName("addedAt")
-    val addedAt: Long = 0L
+    val addedAt: Long = 0L,
+    @SerializedName("fromUpload")
+    val fromUpload: Boolean = false
 )
 
 data class SharedItemsSnapshotDto(

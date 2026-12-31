@@ -5,6 +5,7 @@ import android.net.Uri
 import android.provider.MediaStore
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -122,5 +123,22 @@ class SharedItemsRepositoryTest {
         assertEquals(1, dto.items.size)
         assertEquals("text", dto.items[0].type)
         assertEquals("Quick note", dto.items[0].text)
+        assertFalse(dto.items[0].fromUpload)
+    }
+
+    @Test
+    fun from_upload_flag_is_preserved_in_state_and_dto() {
+        val uri = Uri.parse("file:///tmp/uploaded.bin")
+        repository.addText("From browser", fromUpload = true)
+        repository.addFiles(listOf(uri), fromUpload = true)
+
+        val state = repository.state.value
+        assertEquals(2, state.items.size)
+        assertTrue(state.items[0].fromUpload)
+        assertTrue(state.items[1].fromUpload)
+
+        val dto = repository.snapshotDto()
+        assertTrue(dto.items[0].fromUpload)
+        assertTrue(dto.items[1].fromUpload)
     }
 }

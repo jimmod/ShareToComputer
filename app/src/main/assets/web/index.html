@@ -751,10 +751,254 @@
     }
 
     .item-meta {
-      margin: 3px 0 0;
+      margin: 0;
       font-size: 0.8rem;
       color: var(--text-muted);
       font-weight: 500;
+    }
+
+    .item-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 3px;
+    }
+
+    .source-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 8px;
+      border-radius: var(--radius-pill);
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      line-height: 1.45;
+      white-space: nowrap;
+    }
+
+    .item-open-link {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex: 1;
+      min-width: 0;
+      text-decoration: none;
+      color: inherit;
+      border-radius: 12px;
+      transition: color 0.16s ease;
+    }
+
+    .item-card.is-text .item-open-link {
+      align-items: flex-start;
+    }
+
+    .item-open-link:hover .item-name {
+      color: var(--primary);
+    }
+
+    .item-open-link:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 4px;
+    }
+
+    .item-text-main {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .item-badge-link {
+      display: flex;
+      text-decoration: none;
+      border-radius: 15px;
+      flex-shrink: 0;
+    }
+
+    .item-badge-link:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 3px;
+    }
+
+    /* Send Text or Link inside collapsible upload card */
+    .send-text-section {
+      margin-top: 18px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border-soft);
+    }
+
+    .send-text-label {
+      display: block;
+      margin: 0 0 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .send-text-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+    }
+
+    .send-text-input {
+      flex: 1;
+      min-width: 0;
+      min-height: 44px;
+      max-height: 150px;
+      resize: vertical;
+      padding: 10px 14px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border-soft);
+      background: var(--card-subtle);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.9rem;
+      line-height: 1.4;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.25s ease;
+    }
+
+    .send-text-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .send-text-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+
+    .send-text-status {
+      margin: 8px 0 0;
+      font-size: 0.8rem;
+      font-weight: 600;
+      min-height: 1.2em;
+    }
+
+    .send-text-status[hidden] {
+      display: none;
+    }
+
+    .send-text-status.is-success {
+      color: var(--success);
+    }
+
+    .send-text-status.is-error {
+      color: var(--danger);
+    }
+
+    /* Passcode Gate */
+    .auth-screen {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 62vh;
+      padding: 12px 0 28px;
+      animation: slideIn 0.22s ease;
+    }
+
+    .auth-screen[hidden],
+    #hubContent[hidden],
+    .status-pill[hidden] {
+      display: none;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 400px;
+      text-align: center;
+      padding: 32px 26px 28px;
+    }
+
+    .auth-icon {
+      width: 60px;
+      height: 60px;
+      margin: 0 auto 16px;
+      border-radius: 20px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .auth-title {
+      margin: 0 0 6px;
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .auth-sub {
+      margin: 0 0 22px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .auth-form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .auth-input {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border-soft);
+      background: var(--card-subtle);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 600;
+      text-align: center;
+      letter-spacing: 0.08em;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.25s ease;
+    }
+
+    .auth-input::placeholder {
+      letter-spacing: normal;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .auth-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+
+    .auth-submit {
+      width: 100%;
+      padding: 12px 18px;
+      font-size: 0.94rem;
+    }
+
+    .auth-submit:disabled,
+    .btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .auth-error {
+      margin: 2px 0 0;
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+
+    .auth-error[hidden] {
+      display: none;
     }
 
     .item-text-content {
@@ -853,6 +1097,15 @@
         width: 100%;
         justify-content: space-between;
       }
+
+      .send-text-row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .send-text-row .btn {
+        align-self: flex-end;
+      }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -882,7 +1135,7 @@
       </div>
 
       <div class="header-actions">
-        <div id="statusPill" class="status-pill is-syncing" role="status" aria-live="polite">
+        <div id="statusPill" class="status-pill is-syncing" role="status" aria-live="polite" hidden>
           <span class="status-dot" aria-hidden="true"></span>
           <span id="statusText">Live • Syncing</span>
         </div>
@@ -906,6 +1159,26 @@
       </div>
     </header>
 
+    <!-- Passcode Gate (shown when room requires authentication) -->
+    <section id="authGate" class="auth-screen" hidden aria-labelledby="authTitle">
+      <div class="card auth-card">
+        <div class="auth-icon" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2.5"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+        </div>
+        <h2 id="authTitle" class="auth-title">Room Passcode</h2>
+        <p class="auth-sub">Enter the passcode shown on the host device to access shared files and links.</p>
+        <form id="authForm" class="auth-form" autocomplete="off">
+          <input id="authInput" class="auth-input" type="password" inputmode="text" placeholder="Enter passcode" aria-label="Room passcode" required>
+          <button id="authSubmitBtn" class="btn btn-primary auth-submit" type="submit">Unlock</button>
+          <p id="authError" class="auth-error" role="alert" hidden></p>
+        </form>
+      </div>
+    </section>
+
+    <div id="hubContent" hidden>
     <!-- Upload Section (collapsed by default) -->
     <section id="uploadCard" class="card upload-card" data-expanded="false" aria-labelledby="uploadHeading">
       <button id="uploadToggle" class="upload-toggle" type="button" aria-expanded="false" aria-controls="uploadBody">
@@ -959,6 +1232,21 @@
         <p class="uploaded-list-title">Sent this session</p>
         <ul id="uploadedList" class="uploaded-list"></ul>
       </div>
+
+      <form id="sendTextForm" class="send-text-section">
+        <label for="sendTextInput" class="send-text-label">Send Text or Link</label>
+        <div class="send-text-row">
+          <textarea id="sendTextInput" class="send-text-input" rows="1" placeholder="Paste a link or type a note to share with the room..."></textarea>
+          <button id="sendTextBtn" class="btn btn-primary btn-sm" type="submit">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="22" y1="2" x2="11" y2="13"/>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+            </svg>
+            Send
+          </button>
+        </div>
+        <p id="sendTextStatus" class="send-text-status" role="status" aria-live="polite" hidden></p>
+      </form>
       </div>
     </section>
 
@@ -1002,6 +1290,7 @@
         </div>
       </div>
     </section>
+    </div>
   </main>
 
   <script>
@@ -1011,16 +1300,29 @@
       var POLL_INTERVAL_MS = 2000;
       var lastVersion = null;
       var pollInFlight = false;
+      var pollTimerId = null;
+      var isLocked = false;
       var uploadQueue = [];
       var isUploading = false;
 
       var statusPill = document.getElementById('statusPill');
       var statusText = document.getElementById('statusText');
       var themeToggle = document.getElementById('themeToggle');
+      var authGate = document.getElementById('authGate');
+      var authForm = document.getElementById('authForm');
+      var authInput = document.getElementById('authInput');
+      var authSubmitBtn = document.getElementById('authSubmitBtn');
+      var authError = document.getElementById('authError');
+      var hubContent = document.getElementById('hubContent');
       var uploadCard = document.getElementById('uploadCard');
       var uploadToggle = document.getElementById('uploadToggle');
       var uploadBody = document.getElementById('uploadBody');
       var dropzone = document.getElementById('dropzone');
+      var sendTextForm = document.getElementById('sendTextForm');
+      var sendTextInput = document.getElementById('sendTextInput');
+      var sendTextBtn = document.getElementById('sendTextBtn');
+      var sendTextStatus = document.getElementById('sendTextStatus');
+      var sendTextStatusTimer = null;
 
       /* -------- Collapsible Upload Section -------- */
       function setUploadExpanded(expanded) {
@@ -1077,8 +1379,130 @@
       });
 
       window.addEventListener('online', function () {
+        if (isLocked) {
+          checkAuthAndStart();
+          return;
+        }
         setStatus('syncing', 'Live • Syncing');
         fetchItems();
+      });
+
+      /* -------- Auth / Passcode Gate -------- */
+      function setAuthError(msg) {
+        if (msg) {
+          authError.textContent = msg;
+          authError.hidden = false;
+        } else {
+          authError.textContent = '';
+          authError.hidden = true;
+        }
+      }
+
+      function stopPolling() {
+        if (pollTimerId !== null) {
+          clearInterval(pollTimerId);
+          pollTimerId = null;
+        }
+      }
+
+      function startPolling() {
+        stopPolling();
+        fetchItems();
+        pollTimerId = setInterval(fetchItems, POLL_INTERVAL_MS);
+      }
+
+      function showAuthGate(errorMsg) {
+        isLocked = true;
+        stopPolling();
+        hubContent.hidden = true;
+        statusPill.hidden = true;
+        authGate.hidden = false;
+        setAuthError(errorMsg || '');
+        setTimeout(function () {
+          try { authInput.focus(); } catch (e) {}
+        }, 20);
+      }
+
+      function showHub() {
+        isLocked = false;
+        authGate.hidden = true;
+        hubContent.hidden = false;
+        statusPill.hidden = false;
+        setAuthError('');
+        authInput.value = '';
+        setStatus('syncing', 'Live • Syncing');
+        startPolling();
+      }
+
+      function checkAuthAndStart() {
+        fetch('/api/auth/status', { cache: 'no-store', credentials: 'same-origin' })
+          .then(function (response) {
+            if (response.status === 401) {
+              showAuthGate();
+              return null;
+            }
+            if (!response.ok) {
+              throw new Error('HTTP ' + response.status);
+            }
+            return response.json();
+          })
+          .then(function (data) {
+            if (!data) return;
+            if (data.required && !data.authenticated) {
+              showAuthGate();
+            } else {
+              showHub();
+            }
+          })
+          .catch(function () {
+            // If status endpoint is temporarily unreachable, fall back to polling hub
+            showHub();
+          });
+      }
+
+      authForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var code = authInput.value.trim();
+        if (!code) {
+          setAuthError('Please enter the room passcode.');
+          authInput.focus();
+          return;
+        }
+        setAuthError('');
+        authSubmitBtn.disabled = true;
+        authSubmitBtn.textContent = 'Unlocking...';
+
+        fetch('/api/auth', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ code: code })
+        })
+          .then(function (response) {
+            if (response.ok) {
+              lastVersion = null;
+              showHub();
+              return;
+            }
+            return response.text().then(function (body) {
+              var msg = 'Incorrect passcode. Please try again.';
+              try {
+                var parsed = JSON.parse(body);
+                if (parsed && (parsed.error || parsed.message)) {
+                  msg = String(parsed.error || parsed.message);
+                }
+              } catch (err) {}
+              setAuthError(msg);
+              authInput.select();
+            });
+          })
+          .catch(function () {
+            setAuthError('Could not reach the host device. Check your Wi-Fi connection.');
+          })
+          .finally(function () {
+            authSubmitBtn.disabled = false;
+            authSubmitBtn.textContent = 'Unlock';
+          });
       });
 
       /* -------- Helpers -------- */
@@ -1332,6 +1756,12 @@
         });
 
         xhr.addEventListener('load', function () {
+          if (xhr.status === 401) {
+            uploadQueue = [];
+            isUploading = false;
+            showAuthGate('Passcode required. Please unlock to continue.');
+            return;
+          }
           if (xhr.status >= 200 && xhr.status < 300) {
             setProgressState(
               'done',
@@ -1342,6 +1772,7 @@
             files.forEach(function (f) {
               addUploadedChip(f, true, formatBytes(f.size));
             });
+            fetchItems();
           } else {
             var errMsg = 'Upload failed (HTTP ' + xhr.status + ')';
             try {
@@ -1374,6 +1805,77 @@
         xhr.send(formData);
       }
 
+      /* -------- Send Text or Link -------- */
+      function showSendTextStatus(kind, message) {
+        if (sendTextStatusTimer) {
+          clearTimeout(sendTextStatusTimer);
+          sendTextStatusTimer = null;
+        }
+        sendTextStatus.className = 'send-text-status is-' + kind;
+        sendTextStatus.textContent = message;
+        sendTextStatus.hidden = false;
+        if (kind === 'success') {
+          sendTextStatusTimer = setTimeout(function () {
+            sendTextStatus.hidden = true;
+          }, 3000);
+        }
+      }
+
+      sendTextInput.addEventListener('keydown', function (e) {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+          e.preventDefault();
+          sendTextForm.requestSubmit ? sendTextForm.requestSubmit() : sendTextBtn.click();
+        }
+      });
+
+      sendTextForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var text = sendTextInput.value.trim();
+        if (!text) {
+          showSendTextStatus('error', 'Enter some text or a link first.');
+          sendTextInput.focus();
+          return;
+        }
+        sendTextBtn.disabled = true;
+        fetch('/api/text', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ text: text })
+        })
+          .then(function (response) {
+            if (response.status === 401) {
+              showAuthGate('Passcode required. Please unlock to continue.');
+              return null;
+            }
+            if (!response.ok) {
+              return response.text().then(function (body) {
+                var msg = 'Could not send (HTTP ' + response.status + ')';
+                try {
+                  var parsed = JSON.parse(body);
+                  if (parsed && (parsed.error || parsed.message)) {
+                    msg = String(parsed.error || parsed.message);
+                  }
+                } catch (err) {}
+                throw new Error(msg);
+              });
+            }
+            return response;
+          })
+          .then(function (res) {
+            if (!res) return;
+            sendTextInput.value = '';
+            showSendTextStatus('success', 'Sent to the room!');
+            fetchItems();
+          })
+          .catch(function (err) {
+            showSendTextStatus('error', err && err.message ? err.message : 'Could not send text.');
+          })
+          .finally(function () {
+            sendTextBtn.disabled = false;
+          });
+      });
+
       /* -------- Shared Items Rendering & Auto-Sync -------- */
       function buildEmptyState() {
         var wrap = document.createElement('div');
@@ -1393,10 +1895,15 @@
         return wrap;
       }
 
+      function buildItemUrl(item, inline) {
+        var base = '/item/' + encodeURIComponent(String(item.id));
+        return inline ? base + '?inline=1' : base;
+      }
+
       function buildDownloadButton(item, styleClass) {
         var link = document.createElement('a');
         link.className = 'btn ' + (styleClass || 'btn-primary') + ' btn-sm';
-        link.href = '/api/items/' + encodeURIComponent(String(item.id)) + '/download';
+        link.href = buildItemUrl(item, false);
         link.setAttribute('download', '');
         link.appendChild(createSvg(
           '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>' +
@@ -1410,11 +1917,37 @@
         return link;
       }
 
+      function buildMetaRow(item, textLabel) {
+        var row = document.createElement('div');
+        row.className = 'item-meta-row';
+
+        var metaEl = document.createElement('span');
+        metaEl.className = 'item-meta';
+        metaEl.textContent = textLabel;
+        row.appendChild(metaEl);
+
+        if (item && item.fromUpload === true) {
+          var uploadedPill = document.createElement('span');
+          uploadedPill.className = 'source-pill';
+          uploadedPill.textContent = 'Uploaded';
+          row.appendChild(uploadedPill);
+        }
+
+        return row;
+      }
+
       function buildFileCard(item) {
         var card = document.createElement('article');
         card.className = 'item-card is-file';
 
         var kind = getFileKind(item.name, item.mimeType);
+        var openLink = document.createElement('a');
+        openLink.className = 'item-open-link';
+        openLink.href = buildItemUrl(item, true);
+        openLink.target = '_blank';
+        openLink.rel = 'noopener';
+        openLink.title = 'Open ' + (item.name || 'file') + ' in browser';
+
         var badge = document.createElement('div');
         badge.className = 'item-badge ' + kind.cls;
         badge.setAttribute('title', kind.label);
@@ -1428,19 +1961,17 @@
         nameEl.textContent = item.name || 'Untitled file';
         nameEl.title = item.name || 'Untitled file';
 
-        var metaEl = document.createElement('p');
-        metaEl.className = 'item-meta';
-        metaEl.textContent = kind.label + ' \u2022 ' + formatBytes(item.size);
-
         body.appendChild(nameEl);
-        body.appendChild(metaEl);
+        body.appendChild(buildMetaRow(item, kind.label + ' \u2022 ' + formatBytes(item.size)));
+
+        openLink.appendChild(badge);
+        openLink.appendChild(body);
 
         var actions = document.createElement('div');
         actions.className = 'item-actions';
         actions.appendChild(buildDownloadButton(item, 'btn-primary'));
 
-        card.appendChild(badge);
-        card.appendChild(body);
+        card.appendChild(openLink);
         card.appendChild(actions);
         return card;
       }
@@ -1451,6 +1982,7 @@
 
         var rawText = typeof item.text === 'string' ? item.text : (typeof item.name === 'string' ? item.name : '');
         var singleUrl = getSingleHttpUrl(rawText);
+        var hasId = item.id !== undefined && item.id !== null && item.id !== '';
 
         var badge = document.createElement('div');
         badge.className = 'item-badge badge-text';
@@ -1480,12 +2012,36 @@
           content.textContent = rawText;
         }
 
-        var metaEl = document.createElement('p');
-        metaEl.className = 'item-meta';
-        metaEl.textContent = singleUrl ? 'Shared link' : 'Shared text';
-
         body.appendChild(content);
-        body.appendChild(metaEl);
+        body.appendChild(buildMetaRow(item, singleUrl ? 'Shared link' : 'Shared text'));
+
+        var mainWrap;
+        if (hasId && !singleUrl) {
+          mainWrap = document.createElement('a');
+          mainWrap.className = 'item-open-link';
+          mainWrap.href = buildItemUrl(item, true);
+          mainWrap.target = '_blank';
+          mainWrap.rel = 'noopener';
+          mainWrap.title = 'Open text in browser';
+          mainWrap.appendChild(badge);
+          mainWrap.appendChild(body);
+        } else {
+          mainWrap = document.createElement('div');
+          mainWrap.className = 'item-text-main';
+          if (hasId) {
+            var badgeLink = document.createElement('a');
+            badgeLink.className = 'item-badge-link';
+            badgeLink.href = buildItemUrl(item, true);
+            badgeLink.target = '_blank';
+            badgeLink.rel = 'noopener';
+            badgeLink.title = 'Open in browser';
+            badgeLink.appendChild(badge);
+            mainWrap.appendChild(badgeLink);
+          } else {
+            mainWrap.appendChild(badge);
+          }
+          mainWrap.appendChild(body);
+        }
 
         var actions = document.createElement('div');
         actions.className = 'item-actions';
@@ -1521,12 +2077,11 @@
         });
 
         actions.appendChild(copyBtn);
-        if (item.id !== undefined && item.id !== null && item.id !== '') {
+        if (hasId) {
           actions.appendChild(buildDownloadButton(item, 'btn-ghost'));
         }
 
-        card.appendChild(badge);
-        card.appendChild(body);
+        card.appendChild(mainWrap);
         card.appendChild(actions);
         return card;
       }
@@ -1562,6 +2117,7 @@
       }
 
       function fetchItems() {
+        if (isLocked) return;
         if (!navigator.onLine) {
           setStatus('offline', 'Offline');
           return;
@@ -1569,21 +2125,27 @@
         if (pollInFlight) return;
         pollInFlight = true;
 
-        fetch('/api/items', { cache: 'no-store' })
+        fetch('/api/items', { cache: 'no-store', credentials: 'same-origin' })
           .then(function (response) {
+            if (response.status === 401) {
+              showAuthGate('Passcode required. Please unlock to continue.');
+              return null;
+            }
             if (!response.ok) {
               throw new Error('HTTP ' + response.status);
             }
             return response.json();
           })
           .then(function (data) {
+            if (!data || isLocked) return;
             setStatus('live', 'Live');
-            if (data && data.version !== lastVersion) {
+            if (data.version !== lastVersion) {
               lastVersion = data.version;
               renderItems(data.items);
             }
           })
           .catch(function () {
+            if (isLocked) return;
             if (!navigator.onLine) {
               setStatus('offline', 'Offline');
             } else {
@@ -1595,8 +2157,7 @@
           });
       }
 
-      fetchItems();
-      setInterval(fetchItems, POLL_INTERVAL_MS);
+      checkAuthAndStart();
     })();
   </script>
 </body>
